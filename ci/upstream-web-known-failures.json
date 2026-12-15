@@ -3,7 +3,6 @@
   "upstreamVersion": "v1.1.0",
   "excludedTests": [
     { "path": "src/pages/dataset/dataset/change-parser-dialog.test.tsx", "reason": "Saved parser configuration and version prefill differ from the test expectation." },
-    { "path": "src/pages/dataset/components/metedata/hooks/__tests__/use-manage-values-modal.test.ts", "reason": "Jest transformer fails on an imported type in a mocked test." },
     { "path": "src/pages/dataset/setting/index.test.tsx", "reason": "Dialog interactions and rendered controls differ from test expectations." },
     { "path": "src/utils/__tests__/chat.test.ts", "reason": "LaTeX formatting differs from test expectations." },
     { "path": "src/pages/agent/utils/pipeline-connection.test.ts", "reason": "Operator classification differs from test expectations." },
@@ -13,7 +12,6 @@
     { "path": "src/components/__tests__/switch-fom-field.test.tsx", "reason": "Clicking the label does not produce the expected switch state in the test." },
     { "path": "src/components/pipeline-operator-tabs/parser-config-validation.test.ts", "reason": "Jest cannot parse an ESM dependency." },
     { "path": "src/pages/agent/form-sheet/title-input.test.tsx", "reason": "The test renders a tooltip without TooltipProvider." },
-    { "path": "src/utils/__tests__/source-locate.test.ts", "reason": "The DOCX source-location result differs from the test expectation." },
     { "path": "src/services/knowledge-parser-config.test.ts", "reason": "Upstream v1.1.0 request payload assertion differs from implementation." },
     { "path": "src/pages/user-setting/setting-model/instance-card/models-section/hooks.test.tsx", "reason": "Upstream v1.1.0 hook test expectation differs from implementation." },
     { "path": "src/pages/user-setting/setting-model/instance-card/gpustack-instance-card.test.tsx", "reason": "Upstream v1.1.0 GPUStack card test expectation differs from implementation." },
