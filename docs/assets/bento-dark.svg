@@ -54,7 +54,7 @@
 
     <g transform="translate(20, 84)" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif">
       <rect x="0" y="0" width="136" height="48" rx="8" fill="#09090B" stroke="#27272A"/>
-      <text x="68" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#FAFAFA">127.0.0.1:4000</text>
+      <text x="68" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#FAFAFA">LiteLLM Proxy</text>
       <text x="68" y="37" text-anchor="middle" font-size="10.5" fill="#71717A">LiteLLM Proxy</text>
 
       <rect x="147" y="0" width="136" height="48" rx="8" fill="#09090B" stroke="#27272A"/>
@@ -62,7 +62,7 @@
       <text x="215" y="37" text-anchor="middle" font-size="10.5" fill="#71717A">Chat · Embed · Audio</text>
 
       <rect x="294" y="0" width="136" height="48" rx="8" fill="#09090B" stroke="#27272A"/>
-      <text x="362" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#10B981">$0.00 BYOK</text>
+      <text x="362" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#10B981">Direct BYOK</text>
       <text x="362" y="37" text-anchor="middle" font-size="10.5" fill="#71717A">Direct Bypass</text>
     </g>
   </g>
