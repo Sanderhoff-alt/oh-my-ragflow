@@ -19,7 +19,7 @@
 
 上游使用 `//go:build !ee` 等 Go 构建约束提供社区版实现，使用 `//go:build ee` 选择企业版实现。[`build.sh`](../upstream/ragflow/build.sh) 将 `RAGFLOW_GO_TAGS` 附加到构建与测试标签。设置 `RAGFLOW_GO_TAGS=ee` 是全局构建选择：在参与构建的包中，所有匹配的 `!ee` 文件都会被排除，而不只是扩展需要改变的单个函数。社区版检出不包含完整企业版实现。
 
-因此，使用 `ee` 集成时，必须提供被标签排除且构建所需的符号。无关函数、类型和方法应保留原来的社区版行为，只实现目标差异，并避免重复定义。该基础适配在构建期由 `generate_ee_baseline.py`（由 `apply-overlay.sh` 调用）直接从固定版本的上游 `!ee` 源码自动派生，仅剔除 `overlay/trampolines/` 显式接管的符号，并在全部 `!ee` 包（含非 `stub.go` 文件及测试定义）中完整保留其余社区版行为。
+因此，使用 `ee` 集成时，必须提供被标签排除且构建所需的符号。无关函数、类型和方法应保留原来的社区版行为，只实现目标差异，并避免重复定义。该基础适配在构建期由 [`gen_ee_baseline`](../extensions/model-platform/scripts/gen_ee_baseline/main.go)（由 `apply-overlay.sh` 调用）直接从固定版本的上游 `!ee` 源码自动派生，仅剔除 `overlay/trampolines/` 显式接管的符号，并在全部 `!ee` 包（含非 `stub.go` 文件及测试定义）中完整保留其余社区版行为。
 
 固定版本中的代表性接缝如下：
 
