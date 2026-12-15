@@ -15,6 +15,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  compliance-audit:
+    name: Non-Invasive Compliance Audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Check extension Go formatting
+        run: |
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(git ls-files -z -- 'extensions/**/*.go')
+          if (( ${#files[@]} )); then
+            unformatted=$(gofmt -l "${files[@]}")
+            if [[ -n "$unformatted" ]]; then
+              printf 'Go files requiring gofmt:\n%s\n' "$unformatted"
+              exit 1
+            fi
+          fi
+      - name: Run Python lint & complexity check (ruff)
+        run: |
+          if [[ -f ruff.toml ]]; then
+            uvx ruff check --config ruff.toml ci
+          else
+            uvx ruff check --select E,F,W,B,C901 --ignore E501 --config 'lint.mccabe.max-complexity=15' ci
+          fi
+      - name: Run Shell script lint check (shellcheck)
+        run: |
+          shopt -s nullglob
+          scripts=(ci/*.sh scripts/*.sh)
+          if (( ${#scripts[@]} > 0 )); then
+            shellcheck -S warning "${scripts[@]}"
+          fi
+      - name: Run non-invasive compliance audit
+        run: bash ci/audit-non-invasive.sh
+      - name: Run CI helper unit tests
+        run: python3 -B -m unittest discover -s ci -p 'test_*.py' -v
+      - name: Report coverage
+        if: success()
+        run: |
+          {
+            echo '### Coverage'
+            echo '- Verified Go formatting (`gofmt`) across `extensions/**/*.go`.'
+            echo '- Executed Python lint & complexity checks (`ruff`) on `ci/`.'
+            echo '- Executed Shell script lint checks (`shellcheck -S warning`) on `ci/*.sh` (and `scripts/*.sh` when present).'
+            echo '- Executed repository-level non-invasive compliance audit (`ci/audit-non-invasive.sh`): upstream submodule cleanliness and extension audit gates.'
+            echo '- Executed CI helper unit tests (`ci/test_*.py`).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   go-build-and-unit:
     name: Enterprise Server Build & Core Tests
     runs-on: ubuntu-24.04
@@ -26,12 +80,45 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: true
+          fetch-depth: 2
+      - name: Determine whether Enterprise Go build & unit tests are needed
+        id: scope
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if [[ -z "$changed" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          relevant="$(grep -Ev '^(extensions/.*\.md$|extensions/[^/]+/overlay/web/)' <<<"$changed" || true)"
+          if grep -Eq '^(extensions/|upstream/|ci/clean-tokenizer-archive\.py$|\.github/workflows/ci\.yml$)' <<<"$relevant"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report skipped Enterprise Go build & unit tests
+        if: steps.scope.outputs.run != 'true'
+        run: |
+          {
+            echo '### Coverage'
+            echo '- **Skipped**: No Go extension, upstream, tokenizer cleanup, or workflow files changed in this PR.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-go@v6
+        if: steps.scope.outputs.run == 'true'
         id: go
         with:
           go-version-file: upstream/ragflow/go.mod
           cache: false
       - name: Check extension Go formatting
+        if: steps.scope.outputs.run == 'true'
         run: |
           files=()
           while IFS= read -r -d '' file; do
@@ -47,9 +134,11 @@ jobs:
       # Go's build cache does not track changes to external C libraries. Scope
       # it to the upstream revision and extension/build configuration.
       - name: Identify upstream revision
+        if: steps.scope.outputs.run == 'true'
         id: upstream
         run: echo "sha=$(git -C upstream/ragflow rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Cache Go modules
+        if: steps.scope.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/go/pkg/mod
@@ -58,6 +147,7 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-go-mod-${{ steps.go.outputs.go-version }}-
             ${{ runner.os }}-${{ runner.arch }}-go-mod-
       - name: Cache Go build
+        if: steps.scope.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/go-build
@@ -65,9 +155,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-go-build-${{ steps.go.outputs.go-version }}-${{ steps.upstream.outputs.sha }}-
       - uses: astral-sh/setup-uv@v7
+        if: steps.scope.outputs.run == 'true'
       - name: Prepare isolated build workspace with model-platform overlay
+        if: steps.scope.outputs.run == 'true'
         run: bash extensions/model-platform/scripts/apply-overlay.sh
       - name: Cache native static libraries and archives
+        if: steps.scope.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -75,6 +168,7 @@ jobs:
             build/ragflow/deps
           key: ${{ runner.os }}-${{ runner.arch }}-native-libs-${{ steps.upstream.outputs.sha }}
       - name: Install build dependencies
+        if: steps.scope.outputs.run == 'true'
         run: |
           installed=false
           for i in 1 2 3 4 5; do
@@ -91,6 +185,7 @@ jobs:
           fi
           sudo ln -sf /usr/bin/ld.lld-20 /usr/bin/ld.lld
       - name: Download native libraries and runtime resources
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow
         env:
           # The upstream pyproject pins a China-only PyPI mirror (mirrors.aliyun.com) as its default index,
@@ -98,13 +193,14 @@ jobs:
           UV_NO_CONFIG: '1'
         run: uv run tools/scripts/download_dev_deps.py
       - name: Cache C++ tokenizer library
+        if: steps.scope.outputs.run == 'true'
         id: cache-tokenizer
         uses: actions/cache@v4
         with:
           path: build/ragflow/internal/binding/cpp/cmake-build-release/librag_tokenizer_c_api.a
           key: ${{ runner.os }}-${{ runner.arch }}-tokenizer-ubuntu22_clang20-${{ hashFiles('upstream/ragflow/internal/binding/cpp/**', 'upstream/ragflow/build.sh', 'ci/clean-tokenizer-archive.py', '.github/workflows/ci.yml') }}
       - name: Build tokenizer library
-        if: steps.cache-tokenizer.outputs.cache-hit != 'true'
+        if: steps.scope.outputs.run == 'true' && steps.cache-tokenizer.outputs.cache-hit != 'true'
         working-directory: build/ragflow
         run: |
           docker run --rm \
@@ -115,23 +211,25 @@ jobs:
             -c 'git config --global --add safe.directory /ragflow && ./build.sh --cpp'
           sudo chown -R "$(id -u):$(id -g)" internal/binding/cpp
       - name: Remove empty tokenizer linker-option sections
-        if: steps.cache-tokenizer.outputs.cache-hit != 'true'
+        if: steps.scope.outputs.run == 'true' && steps.cache-tokenizer.outputs.cache-hit != 'true'
         working-directory: build/ragflow
         run: |
           python3 "$GITHUB_WORKSPACE/ci/clean-tokenizer-archive.py" \
             internal/binding/cpp/cmake-build-release/librag_tokenizer_c_api.a
       - name: Build Go server (Enterprise)
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow
         env:
           RAGFLOW_GO_TAGS: ee
         run: ./build.sh --go
       - name: Run upstream Go unit tests (Enterprise)
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow
         env:
           RAGFLOW_GO_TAGS: ee
         run: ./build.sh --test
       - name: Report scope
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         run: |
           echo '### Coverage' >> "$GITHUB_STEP_SUMMARY"
           echo 'Enterprise Go build (RAGFLOW_GO_TAGS=ee) with model-platform overlay and unit tier; upstream integration, API, SDK and model-backed tests are not yet configured.' >> "$GITHUB_STEP_SUMMARY"
@@ -144,17 +242,47 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: true
+          fetch-depth: 2
+      - name: Determine whether Web frontend checks are needed
+        id: scope
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if [[ -z "$changed" ]] || grep -Eq '^(extensions/[^/]+/overlay/web/|extensions/[^/]+/scripts/apply-overlay\.sh$|upstream/|ci/run-[^/]+-web-tests\.cjs$|ci/upstream-web-known-failures\.json$|\.github/workflows/ci\.yml$)' <<<"$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report skipped Web frontend checks
+        if: steps.scope.outputs.run != 'true'
+        run: |
+          {
+            echo '### Coverage'
+            echo '- **Skipped**: No frontend overlay, overlay assembly script, upstream, web test runner, or workflow files changed in this PR.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v6
+        if: steps.scope.outputs.run == 'true'
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: upstream/ragflow/web/package-lock.json
       - name: Prepare isolated build workspace with model-platform overlay
+        if: steps.scope.outputs.run == 'true'
         run: bash extensions/model-platform/scripts/apply-overlay.sh
       - name: Install frontend dependencies
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow/web
         run: npm ci --no-audit --no-fund
       - name: Lint and check formatting of frontend overlay
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow/web
         run: |
           prefix=extensions/model-platform/overlay/web/
@@ -172,14 +300,17 @@ jobs:
             ./node_modules/.bin/oxfmt --check "${files[@]}"
           fi
       - name: Type-check and test model-platform frontend overlay
+        if: steps.scope.outputs.run == 'true'
         run: node ci/run-extension-web-tests.cjs
       - name: Build frontend
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow/web
         env:
           VITE_MINIFY: esbuild
           VITE_BUILD_SOURCEMAP: 'false'
         run: npm run build
       - name: Run upstream frontend tests
+        if: steps.scope.outputs.run == 'true'
         run: node ci/run-upstream-web-tests.cjs
 
   model-platform:
@@ -196,15 +327,49 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: true
+          fetch-depth: 2
+      - name: Determine whether Model Platform tests are needed
+        id: scope
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if [[ -z "$changed" ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          relevant="$(grep -Ev '^(extensions/model-platform/.*\.md$|extensions/model-platform/overlay/web/)' <<<"$changed" || true)"
+          if grep -Eq '^(extensions/model-platform/|upstream/|ci/audit-non-invasive\.sh$|ci/format-coverage-summary\.py$|\.github/workflows/ci\.yml$)' <<<"$relevant"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report skipped Model Platform tests
+        if: steps.scope.outputs.run != 'true'
+        run: |
+          {
+            echo '### Coverage'
+            echo '- **Skipped**: No model-platform backend, upstream, audit/coverage script, or workflow files changed in this PR.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-go@v6
+        if: steps.scope.outputs.run == 'true'
         id: go
         with:
           go-version-file: upstream/ragflow/go.mod
           cache: false
       - name: Identify upstream revision
+        if: steps.scope.outputs.run == 'true'
         id: upstream
         run: echo "sha=$(git -C upstream/ragflow rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Cache Go modules
+        if: steps.scope.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/go/pkg/mod
@@ -213,6 +378,7 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-go-mod-${{ steps.go.outputs.go-version }}-
             ${{ runner.os }}-${{ runner.arch }}-go-mod-
       - name: Cache Go build
+        if: steps.scope.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/go-build
@@ -220,8 +386,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-go-build-${{ steps.go.outputs.go-version }}-${{ steps.upstream.outputs.sha }}-
       - name: "Gate Check: Non-invasive compliance audit"
-        run: bash extensions/model-platform/scripts/audit-non-invasive.sh
+        if: steps.scope.outputs.run == 'true'
+        run: bash ci/audit-non-invasive.sh
       - name: Log in to GitHub Container Registry
+        if: steps.scope.outputs.run == 'true'
         env:
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -242,14 +410,33 @@ jobs:
             echo "::warning::Failed to log in to ghcr.io after 3 attempts; falling back to anonymous pull."
           fi
       - name: Start LiteLLM and PostgreSQL live test cluster
+        if: steps.scope.outputs.run == 'true'
         run: bash extensions/model-platform/tests/e2e/setup_env.sh --start
       - name: Run model-platform backend unit and integration tests
+        if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow
         env:
           REQUIRE_LIVE_GATEWAY: "true"
-        run: CGO_ENABLED=0 go test -v -count=1 -tags ee ./extensions/model-platform/...
+          COVER_PROFILE: ${{ runner.temp }}/model-platform.cover
+          COVER_FUNC: ${{ runner.temp }}/model-platform-cover.txt
+        run: |
+          CGO_ENABLED=0 go test -v -count=1 -tags ee -coverprofile="${COVER_PROFILE}" ./extensions/model-platform/...
+          go tool cover -func="${COVER_PROFILE}" > "${COVER_FUNC}"
+      - name: Report model-platform Go coverage
+        if: steps.scope.outputs.run == 'true' && success()
+        env:
+          COVER_FUNC: ${{ runner.temp }}/model-platform-cover.txt
+        run: |
+          {
+            echo '### Model Platform Go Coverage (`extensions/model-platform/...`)'
+            echo ''
+            python3 -B ci/format-coverage-summary.py \
+              --input "${COVER_FUNC}" \
+              --strip-prefix "github.com/infiniflow/ragflow/"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Teardown live test cluster
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         run: docker compose -f extensions/model-platform/tests/e2e/docker-compose.test.yml down -v
       - name: "Post-run assertion: Verify upstream submodule remains 100% pristine"
-        run: bash extensions/model-platform/scripts/audit-non-invasive.sh --cleanliness-only
+        if: steps.scope.outputs.run == 'true'
+        run: bash ci/audit-non-invasive.sh --cleanliness-only
