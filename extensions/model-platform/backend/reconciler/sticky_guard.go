@@ -75,7 +75,7 @@ func (g *StickyGuard) SetUserExplicitPreference(
 		// 1. Verify user is a member of the tenant and lock membership row to serialize against concurrent upgrades
 		var member rentity.UserTenant
 		memberQuery := tx.Where("tenant_id = ? AND user_id = ?", tenantID, userID)
-		if tx.Dialector.Name() != "sqlite" {
+		if tx.Name() != "sqlite" {
 			memberQuery = memberQuery.Clauses(clause.Locking{Strength: "UPDATE"})
 		}
 		if err := memberQuery.First(&member).Error; err != nil {
@@ -171,7 +171,7 @@ func (g *StickyGuard) ReplaceRetiredDefault(
 			args = append(args, retiredTenantModelID)
 		}
 		query := tx.Where("tenant_id = ? AND ("+match+")", args...)
-		if tx.Dialector.Name() != "sqlite" {
+		if tx.Name() != "sqlite" {
 			query = query.Clauses(clause.Locking{Strength: "UPDATE"})
 		}
 		var members []rentity.UserTenant
@@ -269,7 +269,7 @@ func (g *StickyGuard) RecordObservedUserChoice(
 	recorded := false
 	err := silentDB.Transaction(func(tx *gorm.DB) error {
 		memberQuery := tx.Where("tenant_id = ? AND user_id = ?", tenantID, userID)
-		if tx.Dialector.Name() != "sqlite" {
+		if tx.Name() != "sqlite" {
 			memberQuery = memberQuery.Clauses(clause.Locking{Strength: "UPDATE"})
 		}
 		var members []rentity.UserTenant
@@ -446,7 +446,7 @@ func (g *StickyGuard) UpgradeDefaultModel(
 			// 2. Lock membership row before reading preference to serialize against concurrent SetUserExplicitPreference
 			var lockedMember rentity.UserTenant
 			lockQuery := tx.Where("id = ?", m.ID)
-			if tx.Dialector.Name() != "sqlite" {
+			if tx.Name() != "sqlite" {
 				lockQuery = lockQuery.Clauses(clause.Locking{Strength: "UPDATE"})
 			}
 			if err := lockQuery.First(&lockedMember).Error; err != nil {
@@ -456,7 +456,7 @@ func (g *StickyGuard) UpgradeDefaultModel(
 			// 3. Check user preference origin with strict error handling (prevent fail-open)
 			var pref mpentity.UserDefaultPreference
 			prefQuery := tx.Where("tenant_id = ? AND user_id = ? AND model_type = ?", tenantID, m.UserID, modelType)
-			if tx.Dialector.Name() != "sqlite" {
+			if tx.Name() != "sqlite" {
 				prefQuery = prefQuery.Clauses(clause.Locking{Strength: "UPDATE"})
 			}
 			err := prefQuery.First(&pref).Error
