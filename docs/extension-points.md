@@ -2,7 +2,7 @@
 
 English | [简体中文](extension-points.zh-CN.md)
 
-This document describes the extension mechanisms observed in the pinned RAGFlow `v1.0.0` submodule and the rules for using them in oh-my-ragflow. It is a guide to integration boundaries, not a claim that every extension point has been validated for a particular feature. Reinspect the source and callers when upgrading upstream.
+This document describes the extension mechanisms observed in the pinned RAGFlow `v1.1.0` submodule and the rules for using them in oh-my-ragflow. It is a guide to integration boundaries, not a claim that every extension point has been validated for a particular feature. Reinspect the source and callers when upgrading upstream.
 
 ## Integration rules
 
@@ -19,7 +19,7 @@ This document describes the extension mechanisms observed in the pinned RAGFlow 
 
 Upstream uses Go build constraints such as `//go:build !ee` for community implementations and `//go:build ee` for enterprise-side implementations. [`build.sh`](../upstream/ragflow/build.sh) appends `RAGFLOW_GO_TAGS` to build and test tags. Setting `RAGFLOW_GO_TAGS=ee` is a global build choice: it excludes all matching `!ee` files in selected packages, not just the one function the extension needs. The community checkout does not contain the full enterprise implementation.
 
-Consequently, an `ee` integration must provide the required symbols excluded by the tag. Preserve the original community behavior for unrelated functions, types, and methods; implement only the intended differences. Avoid duplicate definitions. This baseline adaptation is implemented via the 19-package affirmative `ee-baseline` overlay (`overlay/ee-baseline/`) and verified automatically by `apply-overlay.sh` during the build process. Verify its coverage against the pinned sources, including `!ee` files that are not named `stub.go` and test-only definitions.
+Consequently, an `ee` integration must provide the required symbols excluded by the tag. Preserve the original community behavior for unrelated functions, types, and methods; implement only the intended differences. Avoid duplicate definitions. This baseline adaptation is auto-derived directly from the pinned upstream `!ee` sources at build time by [`gen_ee_baseline`](../extensions/model-platform/scripts/gen_ee_baseline/main.go) (invoked by `apply-overlay.sh`), stripping only symbols explicitly overridden by `overlay/trampolines/` and preserving untouched community behavior across all `!ee` packages (including non-`stub.go` files and test-only definitions).
 
 Representative seams in the pinned source include:
 
@@ -43,18 +43,18 @@ Build both the community baseline and the enhanced configuration where relevant.
 
 ### Enterprise overlay files
 
-Upstream imports explicit enterprise-side seams from [`web/src/ee/`](../upstream/ragflow/web/src/ee). The community tree provides compatible implementations; the enterprise build replaces selected files at the same paths. Unlike Go's global tag, replacing one frontend file does not automatically replace all other files.
+Upstream imports explicit enterprise-side seams via the `@/ee/*` alias, which in RAGFlow `v1.1.0` resolves to [`web/src/ee-stub/`](../upstream/ragflow/web/src/ee-stub) (in `vite.config.ts`, `tsconfig.json`, `jest.config.ts`, and `tailwind.config.js`). The community tree provides compatible implementations; during assembly, `apply-overlay.sh` maps `overlay/web/src/ee/` into `build/ragflow/web/src/ee-stub/` while preserving all untouched upstream stub files. Unlike Go's global tag, replacing one frontend file does not automatically replace all other files.
 
-Only replace the specific upstream seam needed by the feature in the generated workspace. Preserve its exports, types, and required community behavior. Unchanged `ee` files remain the upstream community versions. Examples include:
+Only replace the specific upstream seam needed by the feature in the generated workspace. Preserve its exports, types, and required community behavior. Unchanged `ee-stub` files remain the upstream community versions. Examples include:
 
 | Area | Upstream seam or caller |
 | --- | --- |
-| Application routes | [`ee/merge-routes.tsx`](../upstream/ragflow/web/src/ee/merge-routes.tsx), [`ee/private-routes.tsx`](../upstream/ragflow/web/src/ee/private-routes.tsx) |
-| Admin navigation | [`ee/pages/admin/layouts/navigation-private.tsx`](../upstream/ragflow/web/src/ee/pages/admin/layouts/navigation-private.tsx) |
-| Tenant settings menu | [`ee/pages/user-setting/sidebar/use-setting-menu.tsx`](../upstream/ragflow/web/src/ee/pages/user-setting/sidebar/use-setting-menu.tsx) |
-| API endpoints | [`ee/utils/api-private.ts`](../upstream/ragflow/web/src/ee/utils/api-private.ts), merged by [`utils/api.ts`](../upstream/ragflow/web/src/utils/api.ts) |
-| Translations | [`ee/locales`](../upstream/ragflow/web/src/ee/locales), merged by [`locales/config.ts`](../upstream/ragflow/web/src/locales/config.ts) |
-| Components, guards and hooks | The corresponding files under [`web/src/ee/`](../upstream/ragflow/web/src/ee) and their shared callers |
+| Application routes | [`ee-stub/merge-routes.tsx`](../upstream/ragflow/web/src/ee-stub/merge-routes.tsx), [`ee-stub/private-routes.tsx`](../upstream/ragflow/web/src/ee-stub/private-routes.tsx) |
+| Admin navigation | [`ee-stub/pages/admin/layouts/navigation-private.tsx`](../upstream/ragflow/web/src/ee-stub/pages/admin/layouts/navigation-private.tsx) |
+| Tenant settings menu | [`ee-stub/pages/user-setting/sidebar/use-setting-menu.tsx`](../upstream/ragflow/web/src/ee-stub/pages/user-setting/sidebar/use-setting-menu.tsx) |
+| API endpoints | [`ee-stub/utils/api-private.ts`](../upstream/ragflow/web/src/ee-stub/utils/api-private.ts), merged by [`utils/api.ts`](../upstream/ragflow/web/src/utils/api.ts) |
+| Translations | [`ee-stub/locales`](../upstream/ragflow/web/src/ee-stub/locales), merged by [`locales/config.ts`](../upstream/ragflow/web/src/locales/config.ts) |
+| Components, guards and hooks | The corresponding files under [`web/src/ee-stub/`](../upstream/ragflow/web/src/ee-stub) and their shared callers |
 
 This is an example inventory, not permission to replace arbitrary shared components or a guarantee that a seam supports a feature. In particular, a nonempty community seam may export types, constants, or behavior that callers require.
 

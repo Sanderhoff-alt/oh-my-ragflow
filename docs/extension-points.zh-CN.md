@@ -2,7 +2,7 @@
 
 [English](extension-points.md) | 简体中文
 
-本文记录固定的 RAGFlow `v1.0.0` submodule 中观察到的扩展机制，以及 oh-my-ragflow 使用这些机制的规范。本文说明集成边界，不代表所有扩展点都已针对某项功能验证；升级上游时应重新检查源码和调用方。
+本文记录固定的 RAGFlow `v1.1.0` submodule 中观察到的扩展机制，以及 oh-my-ragflow 使用这些机制的规范。本文说明集成边界，不代表所有扩展点都已针对某项功能验证；升级上游时应重新检查源码和调用方。
 
 ## 集成规范
 
@@ -19,7 +19,7 @@
 
 上游使用 `//go:build !ee` 等 Go 构建约束提供社区版实现，使用 `//go:build ee` 选择企业版实现。[`build.sh`](../upstream/ragflow/build.sh) 将 `RAGFLOW_GO_TAGS` 附加到构建与测试标签。设置 `RAGFLOW_GO_TAGS=ee` 是全局构建选择：在参与构建的包中，所有匹配的 `!ee` 文件都会被排除，而不只是扩展需要改变的单个函数。社区版检出不包含完整企业版实现。
 
-因此，使用 `ee` 集成时，必须提供被标签排除且构建所需的符号。无关函数、类型和方法应保留原来的社区版行为，只实现目标差异，并避免重复定义。该基础适配已由 19 包肯定的 `ee-baseline` overlay（`overlay/ee-baseline/`）落地，并在构建流程中由 `apply-overlay.sh` 自动断言与注入。需要对照固定版本源码验证覆盖范围，包括不叫 `stub.go` 的 `!ee` 文件和仅供测试使用的定义。
+因此，使用 `ee` 集成时，必须提供被标签排除且构建所需的符号。无关函数、类型和方法应保留原来的社区版行为，只实现目标差异，并避免重复定义。该基础适配在构建期由 [`gen_ee_baseline`](../extensions/model-platform/scripts/gen_ee_baseline/main.go)（由 `apply-overlay.sh` 调用）直接从固定版本的上游 `!ee` 源码自动派生，仅剔除 `overlay/trampolines/` 显式接管的符号，并在全部 `!ee` 包（含非 `stub.go` 文件及测试定义）中完整保留其余社区版行为。
 
 固定版本中的代表性接缝如下：
 
@@ -43,18 +43,18 @@
 
 ### 企业版覆盖文件
 
-上游从 [`web/src/ee/`](../upstream/ragflow/web/src/ee) 导入明确的企业版接缝。社区版源码提供兼容实现，企业版构建在相同路径替换选定文件。与 Go 的全局标签不同，替换一个前端文件不会自动替换其他文件。
+上游通过 `@/ee/*` 别名导入明确的企业版接缝；在 RAGFlow `v1.1.0` 中该别名映射到 [`web/src/ee-stub/`](../upstream/ragflow/web/src/ee-stub)（配置于 `vite.config.ts`、`tsconfig.json`、`jest.config.ts` 与 `tailwind.config.js`）。社区版源码提供兼容实现，组装时 `apply-overlay.sh` 将 `overlay/web/src/ee/` 覆盖到 `build/ragflow/web/src/ee-stub/`，同时保留所有未修改的上游桩文件。与 Go 的全局标签不同，替换一个前端文件不会自动替换其他文件。
 
-只在生成的构建工作区替换功能所需的上游接缝，并保留其导出、类型和必要的社区版行为。未更改的 `ee` 文件继续使用上游社区版版本。例如：
+只在生成的构建工作区替换功能所需的上游接缝，并保留其导出、类型和必要的社区版行为。未更改的 `ee-stub` 文件继续使用上游社区版版本。例如：
 
 | 范围 | 上游接缝或调用方 |
 | --- | --- |
-| 应用路由 | [`ee/merge-routes.tsx`](../upstream/ragflow/web/src/ee/merge-routes.tsx)、[`ee/private-routes.tsx`](../upstream/ragflow/web/src/ee/private-routes.tsx) |
-| 管理端导航 | [`ee/pages/admin/layouts/navigation-private.tsx`](../upstream/ragflow/web/src/ee/pages/admin/layouts/navigation-private.tsx) |
-| 租户设置菜单 | [`ee/pages/user-setting/sidebar/use-setting-menu.tsx`](../upstream/ragflow/web/src/ee/pages/user-setting/sidebar/use-setting-menu.tsx) |
-| API 地址 | [`ee/utils/api-private.ts`](../upstream/ragflow/web/src/ee/utils/api-private.ts)，由 [`utils/api.ts`](../upstream/ragflow/web/src/utils/api.ts) 合并 |
-| 国际化 | [`ee/locales`](../upstream/ragflow/web/src/ee/locales)，由 [`locales/config.ts`](../upstream/ragflow/web/src/locales/config.ts) 合并 |
-| 组件、守卫和 hooks | [`web/src/ee/`](../upstream/ragflow/web/src/ee) 中对应文件及其共享调用方 |
+| 应用路由 | [`ee-stub/merge-routes.tsx`](../upstream/ragflow/web/src/ee-stub/merge-routes.tsx)、[`ee-stub/private-routes.tsx`](../upstream/ragflow/web/src/ee-stub/private-routes.tsx) |
+| 管理端导航 | [`ee-stub/pages/admin/layouts/navigation-private.tsx`](../upstream/ragflow/web/src/ee-stub/pages/admin/layouts/navigation-private.tsx) |
+| 租户设置菜单 | [`ee-stub/pages/user-setting/sidebar/use-setting-menu.tsx`](../upstream/ragflow/web/src/ee-stub/pages/user-setting/sidebar/use-setting-menu.tsx) |
+| API 地址 | [`ee-stub/utils/api-private.ts`](../upstream/ragflow/web/src/ee-stub/utils/api-private.ts)，由 [`utils/api.ts`](../upstream/ragflow/web/src/utils/api.ts) 合并 |
+| 国际化 | [`ee-stub/locales`](../upstream/ragflow/web/src/ee-stub/locales)，由 [`locales/config.ts`](../upstream/ragflow/web/src/locales/config.ts) 合并 |
+| 组件、守卫和 hooks | [`web/src/ee-stub/`](../upstream/ragflow/web/src/ee-stub) 中对应文件及其共享调用方 |
 
 本表只是示例清单，并不授权任意替换共享组件，也不保证某个接缝能支持目标功能。尤其要注意，社区版接缝可能不是空文件，可能导出调用方所需的类型、常量或行为。
 

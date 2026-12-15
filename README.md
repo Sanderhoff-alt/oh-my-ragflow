@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/Sanderhoff-alt/oh-my-ragflow/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Sanderhoff-alt/oh-my-ragflow/ci.yml?branch=main&style=flat-square&label=CI&labelColor=21262d&color=059669"></a>&nbsp;
-  <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.0.0"><img alt="RAGFlow Baseline" src="https://img.shields.io/badge/RAGFlow-v1.0.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
+  <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.1.0"><img alt="RAGFlow Baseline" src="https://img.shields.io/badge/RAGFlow-v1.1.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="#engineering-principles"><img alt="Upstream Edits" src="https://img.shields.io/badge/upstream%20edits-0-059669?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="docs/extension-points.md"><img alt="Go EE Overlay" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>
 </p>
@@ -40,7 +40,7 @@
 
 ## Architecture
 
-Layered non-invasive assembly from Admin and Tenant clients and the React `web/src/ee/` overlay into an isolated `build/ragflow` Go EE server (`upstream/ragflow` + 19-package `ee-baseline` + trampolines), routing platform traffic through the loopback LiteLLM gateway (`127.0.0.1:4000`) while tenant-owned BYOK traffic bypasses the gateway physically at `$0.00` platform spend.
+Layered non-invasive assembly from Admin and Tenant clients and the React `web/src/ee-stub/` overlay into an isolated `build/ragflow` Go EE server (`upstream/ragflow` + auto-derived `ee-baseline` + trampolines), routing platform traffic through the loopback LiteLLM gateway (`127.0.0.1:4000`) while tenant-owned BYOK traffic bypasses the gateway physically at `$0.00` platform spend.
 
 <p align="center">
   <picture>
@@ -53,7 +53,7 @@ Layered non-invasive assembly from Admin and Tenant clients and the React `web/s
 ## Current Status
 
 > [!NOTE]
-> **Upstream Baseline**: RAGFlow [`v1.0.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.0.0) (tracked as a read-only Git submodule with zero core edits).
+> **Upstream Baseline**: RAGFlow [`v1.1.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.1.0) (tracked as a read-only Git submodule with zero core edits).
 >
 > **Development Stage**: The project is under active development and may undergo aggressive, breaking refactoring; backward compatibility with earlier versions is not a goal at this stage. See each extension's README for its scope and implementation status.
 
@@ -112,7 +112,7 @@ extensions/              Independent extensions, overlays, gateways, tests, and 
 docs/                    Shared architecture conventions and vector diagram assets
 ci/                      CI compliance audits, coverage formatters, and test runners
 scripts/                 Upstream release sync and drift-detection helpers
-upstream/ragflow/        Read-only official RAGFlow submodule pinned to v1.0.0
+upstream/ragflow/        Read-only official RAGFlow submodule pinned to v1.1.0
 build/                   Generated isolated build workspace (ignored by Git)
 ```
 
@@ -182,5 +182,5 @@ flowchart LR
 ---
 
 <p align="center">
-  Built non-invasively on RAGFlow v1.0.0 &nbsp;·&nbsp; <a href="#top">Back to top ↑</a>
+  Built non-invasively on RAGFlow v1.1.0 &nbsp;·&nbsp; <a href="#top">Back to top ↑</a>
 </p>

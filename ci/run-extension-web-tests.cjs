@@ -21,7 +21,11 @@ function collectOverlayFiles(dir, baseDir) {
   return results.sort();
 }
 
-const overlayFiles = collectOverlayFiles(overlayWeb, overlayWeb);
+const hasEeStub = fs.existsSync(path.join(web, 'src/ee-stub'));
+const mapOverlayRel = (rel) =>
+  hasEeStub && rel.startsWith('src/ee/') ? `src/ee-stub/${rel.slice('src/ee/'.length)}` : rel;
+
+const overlayFiles = collectOverlayFiles(overlayWeb, overlayWeb).map(mapOverlayRel);
 if (overlayFiles.length === 0) {
   console.error('No TypeScript overlay files found under extensions/model-platform/overlay/web.');
   process.exit(1);
@@ -68,13 +72,14 @@ if (diagnostics.length > 0) {
 
 console.log(`TypeScript check passed for ${overlayFiles.length} frontend overlay file(s).`);
 
+const testPathPattern = hasEeStub ? '^.*/src/ee-stub/' : '^.*/src/ee/';
 const jestResult = spawnSync(
   path.join(web, 'node_modules/.bin/jest'),
   [
     '--no-cache',
     '--coverage=false',
     '--maxWorkers=2',
-    '--testPathPattern=^.*/src/ee/',
+    `--testPathPattern=${testPathPattern}`,
   ],
   {
     cwd: web,

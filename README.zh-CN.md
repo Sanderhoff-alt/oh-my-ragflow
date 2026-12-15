@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/Sanderhoff-alt/oh-my-ragflow/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Sanderhoff-alt/oh-my-ragflow/ci.yml?branch=main&style=flat-square&label=CI&labelColor=21262d&color=059669"></a>&nbsp;
-  <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.0.0"><img alt="RAGFlow 基线" src="https://img.shields.io/badge/RAGFlow-v1.0.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
+  <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.1.0"><img alt="RAGFlow 基线" src="https://img.shields.io/badge/RAGFlow-v1.1.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="#工程原则"><img alt="上游改动" src="https://img.shields.io/badge/%E4%B8%8A%E6%B8%B8%E6%94%B9%E5%8A%A8-0-059669?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="docs/extension-points.zh-CN.md"><img alt="Go EE 覆盖层" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>
 </p>
@@ -40,7 +40,7 @@
 
 ## 整体架构
 
-从管理员与租户客户端以及 React `web/src/ee/` 覆盖层出发，在隔离生成的 `build/ragflow` 工作区中将只读 `upstream/ragflow`、19 包 `ee-baseline` 与蹦床文件组装为 Go EE 服务端；平台模型流量经由本地回环 LiteLLM 网关（`127.0.0.1:4000`）统一隔离与计量，租户自持 BYOK 流量则物理绕过网关，产生 `$0.00` 平台消费。
+从管理员与租户客户端以及 React `web/src/ee-stub/` 覆盖层出发，在隔离生成的 `build/ragflow` 工作区中将只读 `upstream/ragflow`、自动派生的 `ee-baseline` 与蹦床文件组装为 Go EE 服务端；平台模型流量经由本地回环 LiteLLM 网关（`127.0.0.1:4000`）统一隔离与计量，租户自持 BYOK 流量则物理绕过网关，产生 `$0.00` 平台消费。
 
 <p align="center">
   <picture>
@@ -53,7 +53,7 @@
 ## 当前状态
 
 > [!NOTE]
-> **适配基线**：RAGFlow [`v1.0.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.0.0)（以只读官方 Git submodule 跟踪，上游内核零改动）。
+> **适配基线**：RAGFlow [`v1.1.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.1.0)（以只读官方 Git submodule 跟踪，上游内核零改动）。
 >
 > **开发阶段**：项目正处于积极开发阶段，可能进行激进的破坏性重构；现阶段不考虑与之前版本的向后兼容性。各扩展的范围与实现状态参见对应的 README。
 
@@ -112,7 +112,7 @@ extensions/              独立扩展、覆盖层、网关配置、测试与扩�
 docs/                    共享架构规范与矢量图资源
 ci/                      CI 合规审计、覆盖率格式化与测试运行器
 scripts/                 上游稳定版同步与漂移探测辅助脚本
-upstream/ragflow/        指向固定版本 v1.0.0 的官方 RAGFlow 只读 submodule
+upstream/ragflow/        指向固定版本 v1.1.0 的官方 RAGFlow 只读 submodule
 build/                   构建时生成的隔离工作区（Git 忽略）
 ```
 
@@ -182,5 +182,5 @@ flowchart LR
 ---
 
 <p align="center">
-  基于 RAGFlow v1.0.0 非侵入式构建 &nbsp;·&nbsp; <a href="#top">返回顶部 ↑</a>
+  基于 RAGFlow v1.1.0 非侵入式构建 &nbsp;·&nbsp; <a href="#top">返回顶部 ↑</a>
 </p>
