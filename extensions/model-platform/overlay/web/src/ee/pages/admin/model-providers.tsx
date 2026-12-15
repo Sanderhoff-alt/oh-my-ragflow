@@ -9,7 +9,7 @@ import {
   LucideRefreshCw,
   LucideStar,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
@@ -117,11 +117,9 @@ function RolloutBanner({
     ? Math.max(1, Math.ceil(detail.failed_items.total / FAILED_ITEMS_PAGE_SIZE))
     : 1;
 
-  useEffect(() => {
-    if (detail && failedPage > failedTotalPages) {
-      setFailedPage(failedTotalPages);
-    }
-  }, [detail, failedPage, failedTotalPages]);
+  if (detail && failedPage > failedTotalPages) {
+    setFailedPage(failedTotalPages);
+  }
 
   if (!detail) {
     if (!isDetailError) {
