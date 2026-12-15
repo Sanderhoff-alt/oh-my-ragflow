@@ -1,0 +1,183 @@
+name: Upstream Drift Detector
+
+on:
+  schedule:
+    # Twice weekly (Mon & Thu) at 04:37 UTC (12:37 Beijing time) to avoid top-of-hour GitHub cron spikes
+    - cron: "37 4 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional upstream stable tag vX.Y.Z to probe (default: latest stable)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-drift-detector
+  cancel-in-progress: false
+
+jobs:
+  detect-upstream-drift:
+    name: Probe Upstream Stable Release & Contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GOPROXY: https://proxy.golang.org,direct
+      GOPRIVATE: github.com/infiniflow/onnxruntime_go
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: upstream/ragflow/go.mod
+          cache: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Check for new upstream stable release
+        id: check
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          args=(--check)
+          if [[ -n "$INPUT_TAG" ]]; then
+            args+=(--tag "$INPUT_TAG")
+          fi
+          output="$(bash scripts/sync-latest-stable.sh "${args[@]}")"
+          echo "$output"
+          current="$(awk -F' : ' '/^Current[[:space:]]*:/ {print $2}' <<<"$output" | xargs)"
+          target="$(awk -F' : ' '/^Target stable[[:space:]]*:/ {print $2}' <<<"$output" | awk '{print $1}')"
+          status="$(awk -F' : ' '/^Status[[:space:]]*:/ {print $2}' <<<"$output" | xargs)"
+          echo "current=${current}" >> "$GITHUB_OUTPUT"
+          echo "target=${target}" >> "$GITHUB_OUTPUT"
+          echo "status=${status}" >> "$GITHUB_OUTPUT"
+          if [[ "$status" == "update-available" || -n "$INPUT_TAG" ]]; then
+            echo "should_probe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_probe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Report up-to-date status
+        if: steps.check.outputs.should_probe != 'true'
+        env:
+          CURRENT_REF: ${{ steps.check.outputs.current }}
+        run: |
+          {
+            echo '### Upstream Drift Detector'
+            echo "- Upstream is up-to-date at \`${CURRENT_REF}\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Probe EE baseline, overlay assembly, Go compile, and web type-check
+        if: steps.check.outputs.should_probe == 'true'
+        id: probe
+        env:
+          TARGET_TAG: ${{ steps.check.outputs.target }}
+          CURRENT_REF: ${{ steps.check.outputs.current }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          work="${RUNNER_TEMP:-/tmp}/omr-drift"
+          mkdir -p "$work"
+
+          run_check() {
+            local key="$1"
+            shift
+            local log_file="${work}/${key}.log"
+            if "$@" >"$log_file" 2>&1; then
+              echo "PASS" > "${work}/${key}.status"
+            else
+              echo "FAIL" > "${work}/${key}.status"
+            fi
+          }
+
+          # Checkout target upstream tag in ephemeral runner and align index gitlink for audit checks
+          bash scripts/sync-latest-stable.sh --update --tag "$TARGET_TAG" --skip-overlay-check
+          git add upstream/ragflow
+
+          # 1. Verify 19-package EE baseline & upstream !ee file inventory compatibility
+          run_check ee_baseline_audit bash -c '
+            bash extensions/model-platform/scripts/audit-non-invasive.sh &&
+            bash scripts/sync-latest-stable.sh --overlay-check-ref HEAD
+          '
+
+          # 2. Assemble isolated build/ragflow workspace with model-platform overlay
+          run_check overlay_assembly bash extensions/model-platform/scripts/apply-overlay.sh
+
+          # 3. Fast Go extension compile check (without C++ tokenizer)
+          run_check go_ext_compile bash -c '
+            cd build/ragflow &&
+            CGO_ENABLED=0 go test -tags ee -run "^$" ./extensions/model-platform/...
+          '
+
+          # 4. Frontend overlay presence, TypeScript type-check, and extension web tests
+          run_check web_ext_typecheck bash -c '
+            (cd build/ragflow/web && npm ci --no-audit --no-fund) &&
+            node ci/run-extension-web-tests.cjs
+          '
+
+          overall="compatible"
+          for f in "${work}"/*.status; do
+            if [[ "$(cat "$f")" != "PASS" ]]; then
+              overall="drift detected"
+              break
+            fi
+          done
+
+          report="${work}/issue-body.md"
+          {
+            echo "## Upstream Release Probe: \`${TARGET_TAG}\`"
+            echo ""
+            echo "- **Pinned baseline**: \`${CURRENT_REF}\`"
+            echo "- **Latest stable**: \`${TARGET_TAG}\`"
+            echo "- **Overall status**: **${overall}**"
+            echo "- **Workflow run**: ${RUN_URL}"
+            echo ""
+            echo "### Contract Check Matrix"
+            echo ""
+            echo "| Check | Scope | Status |"
+            echo "| --- | --- | --- |"
+            echo "| EE baseline & \`!ee\` audit | 19-package baseline + upstream \`!ee\` inventory vs \`overlay/\` | \`$(cat "${work}/ee_baseline_audit.status")\` |"
+            echo "| Overlay assembly | \`extensions/model-platform/scripts/apply-overlay.sh\` | \`$(cat "${work}/overlay_assembly.status")\` |"
+            echo "| Go extension compile | \`CGO_ENABLED=0 go test -tags ee -run '^$' ./extensions/model-platform/...\` | \`$(cat "${work}/go_ext_compile.status")\` |"
+            echo "| Web extension type-check & tests | \`npm ci\` + \`node ci/run-extension-web-tests.cjs\` | \`$(cat "${work}/web_ext_typecheck.status")\` |"
+            echo ""
+            for pair in \
+              "ee_baseline_audit:EE Baseline & !ee Inventory Audit" \
+              "overlay_assembly:Overlay Assembly" \
+              "go_ext_compile:Go Extension Compile Check" \
+              "web_ext_typecheck:Web Extension Type-Check & Tests"; do
+              key="${pair%%:*}"
+              label="${pair#*:}"
+              if [[ "$(cat "${work}/${key}.status")" != "PASS" ]]; then
+                echo "<details>"
+                echo "<summary>Failure details: ${label}</summary>"
+                echo ""
+                echo '```text'
+                tail -n 120 "${work}/${key}.log"
+                echo '```'
+                echo "</details>"
+                echo ""
+              fi
+            done
+            echo "### Local Upgrade Command"
+            echo ""
+            echo '```bash'
+            echo "bash scripts/sync-latest-stable.sh --update --tag ${TARGET_TAG}"
+            echo '```'
+          } > "$report"
+
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+          title="Upstream release ${TARGET_TAG}: ${overall}"
+          existing_num="$(gh issue list --state open --search "Upstream release ${TARGET_TAG} in:title" --json number,title --jq ".[] | select(.title | startswith(\"Upstream release ${TARGET_TAG}:\")) | .number" | head -n 1)"
+          if [[ -n "$existing_num" ]]; then
+            gh issue edit "$existing_num" --title "$title" --body-file "$report"
+            echo "Updated existing issue #${existing_num}."
+          else
+            gh issue create --title "$title" --body-file "$report"
+          fi
