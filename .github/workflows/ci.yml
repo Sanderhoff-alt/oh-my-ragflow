@@ -139,7 +139,7 @@ jobs:
         run: echo "sha=$(git -C upstream/ragflow rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Cache Go modules
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
           key: ${{ runner.os }}-${{ runner.arch }}-go-mod-${{ steps.go.outputs.go-version }}-${{ hashFiles('upstream/ragflow/go.sum') }}
@@ -148,7 +148,7 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-go-mod-
       - name: Cache Go build
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
           key: ${{ runner.os }}-${{ runner.arch }}-go-build-${{ steps.go.outputs.go-version }}-${{ steps.upstream.outputs.sha }}-${{ hashFiles('extensions/**', '.github/workflows/ci.yml', 'ci/clean-tokenizer-archive.py', 'upstream/ragflow/internal/binding/cpp/**') }}
@@ -161,7 +161,7 @@ jobs:
         run: bash extensions/model-platform/scripts/apply-overlay.sh
       - name: Cache native static libraries and archives
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/ragflow-native-libs
@@ -195,7 +195,7 @@ jobs:
       - name: Cache C++ tokenizer library
         if: steps.scope.outputs.run == 'true'
         id: cache-tokenizer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/ragflow/internal/binding/cpp/cmake-build-release/librag_tokenizer_c_api.a
           key: ${{ runner.os }}-${{ runner.arch }}-tokenizer-ubuntu22_clang20-${{ hashFiles('upstream/ragflow/internal/binding/cpp/**', 'upstream/ragflow/build.sh', 'ci/clean-tokenizer-archive.py', '.github/workflows/ci.yml') }}
@@ -370,7 +370,7 @@ jobs:
         run: echo "sha=$(git -C upstream/ragflow rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Cache Go modules
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
           key: ${{ runner.os }}-${{ runner.arch }}-go-mod-${{ steps.go.outputs.go-version }}-${{ hashFiles('upstream/ragflow/go.sum') }}
@@ -379,7 +379,7 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-go-mod-
       - name: Cache Go build
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
           key: ${{ runner.os }}-${{ runner.arch }}-go-build-${{ steps.go.outputs.go-version }}-${{ steps.upstream.outputs.sha }}-${{ hashFiles('extensions/**', '.github/workflows/ci.yml') }}
