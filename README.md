@@ -53,7 +53,7 @@ Layered non-invasive assembly from Admin and Tenant clients and the React `web/s
 ## Current Status
 
 > [!NOTE]
-> **Upstream Baseline**: RAGFlow [`v1.0.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.0.0), commit `db1cd5929a7885a3074547791f5ecc4d2f891739` (tracked as a read-only Git submodule with zero core edits).
+> **Upstream Baseline**: RAGFlow [`v1.0.0`](https://github.com/infiniflow/ragflow/releases/tag/v1.0.0) (tracked as a read-only Git submodule with zero core edits).
 >
 > **Development Stage**: The project is under active development and may undergo aggressive, breaking refactoring; backward compatibility with earlier versions is not a goal at this stage. See each extension's README for its scope and implementation status.
 
@@ -89,7 +89,7 @@ git submodule update --init
 
 ```sh
 # Verify upstream/ragflow remains pristine and overlay seams are compliant
-bash extensions/model-platform/scripts/audit-non-invasive.sh
+bash ci/audit-non-invasive.sh
 
 # Type-check and run isolated frontend extension tests (zero exclusions)
 node ci/run-extension-web-tests.cjs
@@ -102,25 +102,19 @@ node ci/run-extension-web-tests.cjs
 
 | Category | Document | English | 简体中文 |
 | :--- | :--- | :--- | :--- |
-| **Architecture** | RAGFlow Extension Points & Integration Rules | [extension-points.md](docs/extension-points.md) | [extension-points.zh-CN.md](docs/extension-points.zh-CN.md) |
-| **Extension** | `model-platform` Overview | [README.md](extensions/model-platform/README.md) | [README.zh-CN.md](extensions/model-platform/README.zh-CN.md) |
-| **Operations** | Admin & Operator Guide | [admin-guide.md](extensions/model-platform/docs/admin-guide.md) | [admin-guide.zh-CN.md](extensions/model-platform/docs/admin-guide.zh-CN.md) |
-| **Usage** | Tenant & User Guide | [user-guide.md](extensions/model-platform/docs/user-guide.md) | [user-guide.zh-CN.md](extensions/model-platform/docs/user-guide.zh-CN.md) |
-| **API** | Admin & App Guard API Reference | [api-reference.md](extensions/model-platform/docs/api-reference.md) | [api-reference.zh-CN.md](extensions/model-platform/docs/api-reference.zh-CN.md) |
-| **Design** | Model Platform Architecture & ADRs | [architecture.md](extensions/model-platform/architecture.md) | [architecture.zh-CN.md](extensions/model-platform/architecture.zh-CN.md) |
-| **Design** | Engineering Design Reference | [implementation-plan.md](extensions/model-platform/implementation-plan.md) | [implementation-plan.zh-CN.md](extensions/model-platform/implementation-plan.zh-CN.md) |
+| **Architecture** | RAGFlow Extension Points & Integration Rules | [Extension Points](docs/extension-points.md) | [扩展点与集成规则](docs/extension-points.zh-CN.md) |
+| **Extension** | `model-platform` | [README](extensions/model-platform/README.md) · [Admin](extensions/model-platform/docs/admin-guide.md) · [Usage](extensions/model-platform/docs/user-guide.md) · [API](extensions/model-platform/docs/api-reference.md) · [Architecture](extensions/model-platform/architecture.md) · [Design](extensions/model-platform/implementation-plan.md) | [README](extensions/model-platform/README.zh-CN.md) · [运维](extensions/model-platform/docs/admin-guide.zh-CN.md) · [使用](extensions/model-platform/docs/user-guide.zh-CN.md) · [API](extensions/model-platform/docs/api-reference.zh-CN.md) · [架构](extensions/model-platform/architecture.zh-CN.md) · [设计](extensions/model-platform/implementation-plan.zh-CN.md) |
 
 ## Directory Structure
 
 ```text
 extensions/              Independent extensions, overlays, gateways, tests, and docs
 docs/                    Shared architecture conventions and vector diagram assets
-ci/                      CI scripts, test runners, and pinned upstream exclusion manifests
-upstream/ragflow/        Read-only official RAGFlow submodule pinned to v1.0.0 (db1cd59)
+ci/                      CI compliance audits, coverage formatters, and test runners
+scripts/                 Upstream release sync and drift-detection helpers
+upstream/ragflow/        Read-only official RAGFlow submodule pinned to v1.0.0
 build/                   Generated isolated build workspace (ignored by Git)
 ```
-
-Build workspace assembly is automated via `extensions/model-platform/scripts/apply-overlay.sh`. Builds apply overlays into `build/ragflow`, keeping `upstream/ragflow/` 100% clean and pristine.
 
 ## Engineering Principles
 
@@ -146,38 +140,43 @@ Please write issue titles, pull request titles and descriptions, and Git commit 
 
 ### Pull Request Convention
 
-- Write PR descriptions in the style of a concise design document using [`.github/pull_request_template.md`](.github/pull_request_template.md): clearly explain the background and problem statement, design approach, key decisions and trade-offs, and verification.
+- Follow [the pull request template](.github/pull_request_template.md) in the style of a concise design document: clearly explain the background and problem statement, design approach, key decisions and trade-offs, and verification.
 - Prefer visual presentation—architecture/flow/sequence diagrams (Mermaid), comparison tables, and structured formulas where they clarify behavior—over walls of prose.
 - Verify that all Markdown, Mermaid diagrams, tables, and LaTeX math expressions render cleanly on GitHub before requesting review.
 
 ### CI Principles
 
-The CI pipeline runs three independent jobs in parallel on free standard GitHub-hosted runners (`go-build-and-unit`, `web`, and `model-platform`), with no `needs` dependencies between them—each job assembles its own `build/ragflow` workspace via `apply-overlay.sh`, and a failure in one job does not block the others from running.
+The [CI pipeline](.github/workflows/ci.yml) runs four independent jobs in parallel on free standard GitHub-hosted runners (`compliance-audit`, `go-build-and-unit`, `web`, and `model-platform`), with no `needs` dependencies between them—each build job assembles its own `build/ragflow` workspace via [the overlay assembly script](extensions/model-platform/scripts/apply-overlay.sh) and scopes heavy PR runs to changed paths while reporting skipped jobs explicitly.
 
 ```mermaid
 flowchart LR
     Trigger["Push / Pull Request"]
 
+    subgraph AuditJob["compliance-audit"]
+        A1["gofmt, ruff & shellcheck"] --> A2["Non-invasive audit & CI unit tests"]
+    end
+
     subgraph GoJob["go-build-and-unit"]
-        G1["apply-overlay.sh"] --> G2["Build Go server (ee)"] --> G3["Upstream Go unit tests (ee)"]
+        G1["Scope gate & apply-overlay"] --> G2["Build Go server (ee)"] --> G3["Upstream Go unit tests (ee)"]
     end
 
     subgraph WebJob["web"]
-        W1["apply-overlay.sh"] --> W2["Overlay lint, type-check & extension tests"] --> W3["Build frontend"] --> W4["Upstream web test subset"]
+        W1["Scope gate & apply-overlay"] --> W2["Overlay lint, type-check & extension tests"] --> W3["Build frontend & upstream web subset"]
     end
 
     subgraph MPJob["model-platform"]
-        M1["Non-invasive compliance audit"] --> M2["apply-overlay.sh & start live gateway"] --> M3["Extension backend unit & E2E tests (ee)"]
+        M1["Scope gate & non-invasive audit"] --> M2["Start live gateway"] --> M3["Extension backend tests & coverage summary"]
     end
 
+    Trigger --> A1
     Trigger --> G1
     Trigger --> W1
     Trigger --> M1
 ```
 
-- **Current coverage:** Enterprise Go build and unit tests, frontend build and tests (including isolated extension type-checking and zero-exclusion unit tests), the `model-platform` non-invasive compliance audit (verifying the upstream submodule remains pristine), and live-gateway backend unit and E2E integration tests. Upstream integration, API, SDK, and model-backed tests are not yet included.
-- **Explicit coverage boundaries:** Test jobs may be split to fit runner resource limits; unavailable or skipped checks must be reported explicitly, not counted as passing.
-- **Isolation from upstream exclusions:** Upstream web tests exclude only the commit-pinned known failures listed in [`ci/upstream-web-known-failures.json`](ci/upstream-web-known-failures.json). CI reports each exclusion and requires all other discovered tests to pass; extension tests run in dedicated steps with zero exclusions and never share this list.
+- **Current coverage:** Fast repository compliance checks (`gofmt`, `ruff`, `shellcheck`, non-invasive submodule audit, and CI script unit tests), Enterprise Go build and unit tests, frontend build and tests (including isolated extension type-checking and zero-exclusion unit tests), and live-gateway backend unit and E2E integration tests with Go coverage summaries. Upstream integration, API, SDK, and model-backed tests are not yet included.
+- **Explicit coverage boundaries:** Test jobs may be split or path-scoped on PRs to fit runner resource limits; unavailable or skipped checks must be reported explicitly, not counted as passing.
+- **Isolation from upstream exclusions:** Upstream web tests exclude only the commit-pinned known failures listed in [the upstream exclusion manifest](ci/upstream-web-known-failures.json). CI reports each exclusion and requires all other discovered tests to pass; extension tests run in dedicated steps with zero exclusions and never share this list.
 - **Behavioral test expectations:** Substantive backend and frontend changes should add or update behavioral tests in the same PR—covering user-facing behavior, state transitions, access/safety boundaries, API contracts, and bug regressions—rather than fragile snapshots, styling assertions, or trivial static declarations.
 
 ---
