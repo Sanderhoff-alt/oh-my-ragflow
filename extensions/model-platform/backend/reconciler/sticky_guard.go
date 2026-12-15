@@ -38,10 +38,6 @@ func generatePrefID() string {
 	return hex.EncodeToString(b)
 }
 
-func isSupportedModelType(mt int) bool {
-	return mpentity.IsManagedModelType(mt)
-}
-
 // SetUserExplicitPreference records that a user intentionally chose a specific model,
 // updates user_tenant, and marks the preference origin as 'user_explicit'.
 func (g *StickyGuard) SetUserExplicitPreference(

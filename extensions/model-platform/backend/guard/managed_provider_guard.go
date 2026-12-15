@@ -141,20 +141,6 @@ func isInstanceRenameRoute(c *gin.Context, path string) bool {
 	return len(segs) == 4 && segs[0] == "providers" && segs[2] == "instances"
 }
 
-// isModelRoute checks if the path targets model-level operations under an instance.
-func isModelRoute(path string) bool {
-	lower := strings.ToLower(path)
-	if idx := strings.Index(lower, "?"); idx != -1 {
-		lower = lower[:idx]
-	}
-	for _, seg := range strings.Split(strings.Trim(lower, "/"), "/") {
-		if seg == "models" || seg == "model" {
-			return true
-		}
-	}
-	return false
-}
-
 // isInstancePayloadRoute checks if the request body carries instance creation or renaming payload.
 func isInstancePayloadRoute(c *gin.Context, path string) bool {
 	return isInstanceCreateRoute(c, path) || isInstanceRenameRoute(c, path)

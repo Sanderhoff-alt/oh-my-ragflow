@@ -313,7 +313,7 @@ func (c *litellmClient) HealthCheck(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("gateway health check failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 1024))
 	if err != nil && err != io.EOF {
@@ -352,7 +352,7 @@ func (c *litellmClient) doRequest(ctx context.Context, method, endpoint string, 
 	if err != nil {
 		return fmt.Errorf("request to gateway failed: %w", sanitizeURLError(err))
 	}
-	defer httpResp.Body.Close()
+	defer func() { _ = httpResp.Body.Close() }()
 
 	respBytes, err := io.ReadAll(httpResp.Body)
 	if err != nil {

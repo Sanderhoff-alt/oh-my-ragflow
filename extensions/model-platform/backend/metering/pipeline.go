@@ -136,12 +136,13 @@ func parseNumericOffset(s string) (*time.Location, error) {
 	}
 
 	sign := 1
-	if s[0] == '+' {
+	switch s[0] {
+	case '+':
 		s = s[1:]
-	} else if s[0] == '-' {
+	case '-':
 		sign = -1
 		s = s[1:]
-	} else {
+	default:
 		return nil, errors.New("missing sign in offset")
 	}
 
@@ -383,7 +384,7 @@ func resolveDateExpression(db *gorm.DB, loc *time.Location) string {
 	if db == nil || db.Dialector == nil {
 		return "DATE(request_time)"
 	}
-	switch strings.ToLower(db.Dialector.Name()) {
+	switch strings.ToLower(db.Name()) {
 	case "sqlite":
 		if offsetSec == 0 {
 			return "strftime('%Y-%m-%d', request_time)"

@@ -16,4 +16,10 @@ linters:
     rules:
       - path: _test\.go$
         linters:
+          - errcheck
           - gocyclo
+      # Pre-existing high-complexity functions grandfathered when enabling
+      # golangci-lint in CI; all new functions are enforced at min-complexity 15.
+      - linters:
+          - gocyclo
+        text: "of func `(PreFlightCheck|\\(\\*litellmClient\\)\\.GetSpendLogs|DatasetEmbeddingGuardMiddleware|\\(\\*SpendLogCollector\\)\\.CollectSpendLogs|ExtractTokenDetails|NewMeteringDaemon|parseNumericOffset|\\(\\*EmbeddingLifecycleManager\\)\\.(RetireEmbeddingModel|tombstoneModel|ReactivateEmbeddingModel|SweepTombstoneCandidates)|\\(\\*SelfHealingController\\)\\.PollAndHeal|\\(\\*StickyGuard\\)\\.(ReplaceRetiredDefault|RecordObservedUserChoice|UpgradeDefaultModel)|\\(\\*TenantDecommissioner\\)\\.DecommissionTenant|\\(\\*TenantReconciler\\)\\.Reconcile|gatewayWhitelist)` is high"

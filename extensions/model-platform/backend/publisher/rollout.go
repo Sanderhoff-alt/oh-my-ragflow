@@ -152,7 +152,7 @@ ORDER BY r.tenant_id`,
 // on the same model are serialized.
 func lockCatalogModel(tx *gorm.DB, modelID string) (*entity.PlatformManagedModel, error) {
 	query := tx
-	if tx.Dialector.Name() != "sqlite" {
+	if tx.Name() != "sqlite" {
 		query = tx.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	var models []entity.PlatformManagedModel
@@ -177,7 +177,7 @@ func lockDefaultSlot(tx *gorm.DB, modelID string) (*entity.PlatformManagedModel,
 		return nil, ErrModelNotFound
 	}
 	query := tx.Order("id ASC")
-	if tx.Dialector.Name() != "sqlite" {
+	if tx.Name() != "sqlite" {
 		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	var rows []entity.PlatformManagedModel
