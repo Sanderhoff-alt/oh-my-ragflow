@@ -268,7 +268,7 @@ jobs:
             echo '### Coverage'
             echo '- **Skipped**: No frontend overlay, overlay assembly script, upstream, web test runner, or workflow files changed in this PR.'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: steps.scope.outputs.run == 'true'
         with:
           node-version: '22'
