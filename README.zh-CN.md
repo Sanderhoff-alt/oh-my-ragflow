@@ -40,7 +40,7 @@
 
 ## 整体架构
 
-从管理员与租户客户端以及 React `web/src/ee-stub/` 覆盖层出发，在隔离生成的 `build/ragflow` 工作区中将只读 `upstream/ragflow`、自动派生的 `ee-baseline` 与蹦床文件组装为 Go EE 服务端；平台模型流量经由本地回环 LiteLLM 网关（`127.0.0.1:4000`）统一隔离与计量，租户自持 BYOK 流量则物理绕过网关，产生 `$0.00` 平台消费。
+从前端覆盖层出发，在隔离构建工作区中非侵入式组装 RAGFlow 企业版服务；平台托管模型流量经由内网隔离的 LiteLLM 网关统一管控与计量，租户自持的 BYOK 模型则直接连接上游端点。
 
 <p align="center">
   <picture>
@@ -59,7 +59,7 @@
 
 | 模块 | 状态 | 核心能力 | 文档 |
 | :--- | :---: | :--- | :--- |
-| [**model-platform**](extensions/model-platform/README.zh-CN.md) | ![Production Ready](https://img.shields.io/badge/Production%20Ready-059669?style=flat-square) | 回环 LiteLLM 网关（`127.0.0.1:4000`）、7 类托管模型、动态目录与扇出下发、租户保护守卫、`$0.00` BYOK 物理直连、权威计量审计、紧急密钥轮换、管理控制台 UI | [README](extensions/model-platform/README.zh-CN.md)&nbsp;·&nbsp;[管理员指南](extensions/model-platform/docs/admin-guide.zh-CN.md)&nbsp;·&nbsp;[用户指南](extensions/model-platform/docs/user-guide.zh-CN.md)&nbsp;·&nbsp;[API 参考](extensions/model-platform/docs/api-reference.zh-CN.md) |
+| [**model-platform**](extensions/model-platform/README.zh-CN.md) | ![Production Ready](https://img.shields.io/badge/Production%20Ready-059669?style=flat-square) | 内网隔离 LiteLLM 网关（`LITELLM_BASE_URL`）、7 类托管模型、动态目录与扇出下发、租户保护守卫、BYOK 物理直连、权威计量审计、紧急密钥轮换、管理控制台 UI | [README](extensions/model-platform/README.zh-CN.md)&nbsp;·&nbsp;[管理员指南](extensions/model-platform/docs/admin-guide.zh-CN.md)&nbsp;·&nbsp;[用户指南](extensions/model-platform/docs/user-guide.zh-CN.md)&nbsp;·&nbsp;[API 参考](extensions/model-platform/docs/api-reference.zh-CN.md) |
 
 ## 快速开始
 
@@ -83,7 +83,7 @@ git submodule update --init
 ```
 
 > [!TIP]
-> **模型平台部署**：关于配置并启动回环 LiteLLM 网关（`127.0.0.1:4000`）、签发租户虚拟密钥以及上架平台模型，请参阅 [Model Platform README](extensions/model-platform/README.zh-CN.md) 与 [管理员与运维指南](extensions/model-platform/docs/admin-guide.zh-CN.md)。
+> **模型平台部署**：关于配置并启动内网隔离 LiteLLM 网关（`LITELLM_BASE_URL`）、签发租户虚拟密钥以及上架平台模型，请参阅 [Model Platform README](extensions/model-platform/README.zh-CN.md) 与 [管理员与运维指南](extensions/model-platform/docs/admin-guide.zh-CN.md)。
 
 ### 3. 本地运行合规审计与测试
 

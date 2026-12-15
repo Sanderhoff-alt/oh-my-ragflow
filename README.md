@@ -40,7 +40,7 @@
 
 ## Architecture
 
-Layered non-invasive assembly from Admin and Tenant clients and the React `web/src/ee-stub/` overlay into an isolated `build/ragflow` Go EE server (`upstream/ragflow` + auto-derived `ee-baseline` + trampolines), routing platform traffic through the loopback LiteLLM gateway (`127.0.0.1:4000`) while tenant-owned BYOK traffic bypasses the gateway physically at `$0.00` platform spend.
+Layered non-invasive assembly from the web frontend overlay into an isolated RAGFlow Enterprise build, routing managed platform traffic through a private LiteLLM gateway while tenant-owned BYOK providers connect directly to upstream endpoints.
 
 <p align="center">
   <picture>
@@ -59,7 +59,7 @@ Layered non-invasive assembly from Admin and Tenant clients and the React `web/s
 
 | Component | Status | Capabilities | Docs |
 | :--- | :---: | :--- | :--- |
-| [**model-platform**](extensions/model-platform/README.md) | ![Production Ready](https://img.shields.io/badge/Production%20Ready-059669?style=flat-square) | Loopback LiteLLM gateway (`127.0.0.1:4000`), 7 managed model types, dynamic catalog & fan-out rollouts, tenant protection guards, `$0.00` BYOK bypass, authoritative metering, emergency key rotation, Admin UI | [README](extensions/model-platform/README.md)&nbsp;·&nbsp;[Admin Guide](extensions/model-platform/docs/admin-guide.md)&nbsp;·&nbsp;[User Guide](extensions/model-platform/docs/user-guide.md)&nbsp;·&nbsp;[API Reference](extensions/model-platform/docs/api-reference.md) |
+| [**model-platform**](extensions/model-platform/README.md) | ![Production Ready](https://img.shields.io/badge/Production%20Ready-059669?style=flat-square) | Private LiteLLM gateway (`LITELLM_BASE_URL`), 7 managed model types, dynamic catalog & fan-out rollouts, tenant protection guards, direct BYOK bypass, authoritative metering, emergency key rotation, Admin UI | [README](extensions/model-platform/README.md)&nbsp;·&nbsp;[Admin Guide](extensions/model-platform/docs/admin-guide.md)&nbsp;·&nbsp;[User Guide](extensions/model-platform/docs/user-guide.md)&nbsp;·&nbsp;[API Reference](extensions/model-platform/docs/api-reference.md) |
 
 ## Quick Start
 
@@ -83,7 +83,7 @@ git submodule update --init
 ```
 
 > [!TIP]
-> **Model Platform Deployment**: To configure and start the loopback LiteLLM gateway (`127.0.0.1:4000`), provision tenant virtual keys, and onboard platform models, see the [Model Platform README](extensions/model-platform/README.md) and [Admin & Operator Guide](extensions/model-platform/docs/admin-guide.md).
+> **Model Platform Deployment**: To configure and start the private LiteLLM gateway (`LITELLM_BASE_URL`), provision tenant virtual keys, and onboard platform models, see the [Model Platform README](extensions/model-platform/README.md) and [Admin & Operator Guide](extensions/model-platform/docs/admin-guide.md).
 
 ### 3. Run Non-Invasive Audit & Tests
 
