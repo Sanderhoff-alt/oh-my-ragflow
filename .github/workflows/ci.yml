@@ -26,6 +26,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: extensions/model-platform/scripts/gen_ee_baseline/go.mod
+          cache: false
       - name: Check extension Go formatting
         run: |
           files=()
@@ -60,6 +64,12 @@ jobs:
           python3 -B -m unittest discover -s ci -p 'test_*.py' -v
           python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
           (cd extensions/model-platform/scripts/gen_ee_baseline && go test -v ./...)
+      - name: Run Go lint (gen_ee_baseline)
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16
+          working-directory: extensions/model-platform/scripts/gen_ee_baseline
+          args: --config=../../../../.golangci.yml ./...
       - name: Report coverage
         if: success()
         run: |
@@ -70,6 +80,7 @@ jobs:
             echo '- Executed Shell script lint checks (`shellcheck -S warning`) on `ci/*.sh` (and `scripts/*.sh` when present).'
             echo '- Executed repository-level non-invasive compliance audit (`ci/audit-non-invasive.sh`): upstream submodule cleanliness and extension audit gates.'
             echo '- Executed CI, sync, and Go EE-baseline generator unit tests (`ci/test_*.py`, `scripts/test_*.py`, `gen_ee_baseline`).'
+            echo '- Executed Go static lint (`golangci-lint` with `.golangci.yml`) on `extensions/model-platform/scripts/gen_ee_baseline`.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   go-build-and-unit:
@@ -349,7 +360,7 @@ jobs:
             exit 0
           fi
           relevant="$(grep -Ev '^(extensions/model-platform/.*\.md$|extensions/model-platform/overlay/web/)' <<<"$changed" || true)"
-          if grep -Eq '^(extensions/model-platform/|upstream/|ci/audit-non-invasive\.sh$|ci/format-coverage-summary\.py$|\.github/workflows/ci\.yml$)' <<<"$relevant"; then
+          if grep -Eq '^(extensions/model-platform/|upstream/|ci/audit-non-invasive\.sh$|ci/format-coverage-summary\.py$|\.github/workflows/ci\.yml$|\.golangci\.yml$)' <<<"$relevant"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -359,7 +370,7 @@ jobs:
         run: |
           {
             echo '### Coverage'
-            echo '- **Skipped**: No model-platform backend, upstream, audit/coverage script, or workflow files changed in this PR.'
+            echo '- **Skipped**: No model-platform backend, upstream, audit/coverage script, linter config, or workflow files changed in this PR.'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-go@v7
         if: steps.scope.outputs.run == 'true'
@@ -415,6 +426,15 @@ jobs:
       - name: Start LiteLLM and PostgreSQL live test cluster
         if: steps.scope.outputs.run == 'true'
         run: bash extensions/model-platform/tests/e2e/setup_env.sh --start
+      - name: Run Go lint (model-platform)
+        if: steps.scope.outputs.run == 'true'
+        uses: golangci/golangci-lint-action@v9
+        env:
+          CGO_ENABLED: "0"
+        with:
+          version: v2.16
+          working-directory: build/ragflow
+          args: --config=../../.golangci.yml --build-tags=ee ./extensions/model-platform/...
       - name: Run model-platform backend unit and integration tests
         if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow

@@ -45,9 +45,9 @@ func revokeTeamKeysExcept(ctx context.Context, client GatewayKeyClient, tenantID
 	var stale []string
 	keepListed := false
 	for _, k := range keys {
-		switch {
-		case k.Token == "":
-		case k.Token == keepHash:
+		switch k.Token {
+		case "":
+		case keepHash:
 			keepListed = true
 		default:
 			stale = append(stale, k.Token)

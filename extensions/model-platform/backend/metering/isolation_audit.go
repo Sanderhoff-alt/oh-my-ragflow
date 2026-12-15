@@ -76,7 +76,7 @@ func AuditTenantSpendIsolation(ctx context.Context, db *gorm.DB, tenantID string
 	if err != nil {
 		return nil, fmt.Errorf("failed to query spend logs for audit: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	unmanagedRawModels := make(map[string]float64)
 	for rows.Next() {

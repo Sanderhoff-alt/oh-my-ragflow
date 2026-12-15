@@ -39,7 +39,7 @@ func LockInstanceWhitelist(instanceID string) (unlock func()) {
 // connection, and a key rotation writes the instance row (api_key) while it holds this lock: locking that
 // row would make the rotation wait for its own lock until the database gives up.
 func WithInstanceRowLock(ctx context.Context, db *gorm.DB, instanceID string, fn func() error) error {
-	if db.Dialector.Name() == "sqlite" {
+	if db.Name() == "sqlite" {
 		return fn()
 	}
 	return db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
