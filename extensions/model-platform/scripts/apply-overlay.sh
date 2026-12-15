@@ -114,7 +114,28 @@ fi
 if [[ -d "${OVERLAY_DIR}/web" && "$(ls -A "${OVERLAY_DIR}/web" 2>/dev/null)" ]]; then
     echo "--> Applying Layer 4: Web frontend overlays..."
     mkdir -p "${BUILD_DIR}/web"
-    cp -R "${OVERLAY_DIR}/web/." "${BUILD_DIR}/web/"
+    if [[ -d "${BUILD_DIR}/web/src/ee-stub" && -d "${OVERLAY_DIR}/web/src/ee" ]]; then
+        # RAGFlow v1.1.0+ aliases @/ee/* -> src/ee-stub/*; overlay into ee-stub/ while
+        # preserving all untouched upstream stub files.
+        cp -R "${OVERLAY_DIR}/web/src/ee/." "${BUILD_DIR}/web/src/ee-stub/"
+        shopt -s dotglob nullglob
+        for item in "${OVERLAY_DIR}/web/"*; do
+            name="$(basename "${item}")"
+            if [[ "${name}" == "src" ]]; then
+                for src_item in "${item}/"*; do
+                    src_name="$(basename "${src_item}")"
+                    if [[ "${src_name}" != "ee" ]]; then
+                        cp -R "${src_item}" "${BUILD_DIR}/web/src/"
+                    fi
+                done
+            else
+                cp -R "${item}" "${BUILD_DIR}/web/"
+            fi
+        done
+        shopt -u dotglob nullglob
+    else
+        cp -R "${OVERLAY_DIR}/web/." "${BUILD_DIR}/web/"
+    fi
 fi
 
 # Final check: Ensure upstream submodule was never touched during the process

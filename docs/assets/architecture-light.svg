@@ -35,7 +35,7 @@
     <rect x="36" y="200" width="66" height="19" rx="4" fill="#F4F4F5" stroke="#E4E4E7"/>
     <text x="69" y="213" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="0.5" fill="#52525B">OVERLAY</text>
     <text x="112" y="244" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">React Web UI</text>
-    <text x="112" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#52525B">web/src/ee/</text>
+    <text x="112" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#52525B">web/src/ee-stub/</text>
     <text x="112" y="283" text-anchor="middle" font-size="11.5" fill="#71717A">Admin Console &amp; Guards</text>
   </g>
 
@@ -43,13 +43,13 @@
   <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif">
     <rect x="242" y="60" width="242" height="72" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
     <text x="363" y="87" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">EE Baseline &amp; Trampolines</text>
-    <text x="363" y="106" text-anchor="middle" font-size="11.5" fill="#52525B">19 //go:build ee Stubs</text>
+    <text x="363" y="106" text-anchor="middle" font-size="11.5" fill="#52525B">Auto-Derived //go:build ee</text>
     <text x="363" y="122" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#71717A">apply-overlay.sh → build/ragflow</text>
 
     <rect x="242" y="154" width="242" height="86" rx="10" fill="#F4F4F5" stroke="#D4D4D8" stroke-width="1.2"/>
     <circle cx="260" cy="173" r="3.2" fill="#059669"/>
     <text x="270" y="176.5" font-size="9.5" font-weight="600" letter-spacing="0.6" fill="#52525B">UNMODIFIED SUBMODULE</text>
-    <text x="363" y="205" text-anchor="middle" font-size="14.5" font-weight="600" fill="#09090B">RAGFlow v1.0.0 Core</text>
+    <text x="363" y="205" text-anchor="middle" font-size="14.5" font-weight="600" fill="#09090B">RAGFlow v1.1.0 Core</text>
     <text x="363" y="224" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#71717A">upstream/ragflow/ (0 edits)</text>
 
     <rect x="242" y="262" width="242" height="90" rx="10" fill="#FFFFFF" stroke="#D4D4D8"/>

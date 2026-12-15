@@ -300,9 +300,16 @@ jobs:
         working-directory: build/ragflow/web
         run: |
           prefix=extensions/model-platform/overlay/web/
+          has_ee_stub=false
+          if [[ -d src/ee-stub ]]; then
+            has_ee_stub=true
+          fi
           files=()
           while IFS= read -r -d '' file; do
             target=${file#"$prefix"}
+            if [[ "$has_ee_stub" == "true" && "$target" == src/ee/* ]]; then
+              target="src/ee-stub/${target#src/ee/}"
+            fi
             if [[ ! -f "$target" ]]; then
               echo "Missing assembled overlay file: $target" >&2
               exit 1
