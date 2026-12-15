@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 412" width="960" height="412" role="img" aria-label="oh-my-ragflow System Architecture">
+  <defs>
+    <marker id="ar-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1A1AA"/>
+    </marker>
+    <marker id="ar-hi-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525B"/>
+    </marker>
+    <marker id="ar-em-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="412" rx="14" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" letter-spacing="1" fill="#71717A">
+    <text x="114" y="30" text-anchor="middle">CLIENTS &amp; UI OVERLAY</text>
+    <text x="364" y="30" text-anchor="middle">ASSEMBLED GO EE SERVER</text>
+    <text x="624" y="30" text-anchor="middle">EXTENSION &amp; GATEWAY</text>
+    <text x="854" y="30" text-anchor="middle">PROVIDERS &amp; BYOK</text>
+  </g>
+
+  <line x1="220" y1="44" x2="220" y2="390" stroke="#E4E4E7" stroke-width="1"/>
+  <line x1="506" y1="44" x2="506" y2="390" stroke="#E4E4E7" stroke-width="1"/>
+  <line x1="748" y1="44" x2="748" y2="390" stroke="#E4E4E7" stroke-width="1"/>
+
+  <!-- Col 1: Clients & UI Overlay -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif">
+    <rect x="24" y="60" width="176" height="82" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <text x="112" y="92" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">Admin &amp; Tenants</text>
+    <text x="112" y="112" text-anchor="middle" font-size="11.5" fill="#52525B">Superuser · Owner · User</text>
+    <text x="112" y="129" text-anchor="middle" font-size="10.5" fill="#71717A">Admin API · App API</text>
+
+    <rect x="24" y="188" width="176" height="122" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="36" y="200" width="66" height="19" rx="4" fill="#F4F4F5" stroke="#E4E4E7"/>
+    <text x="69" y="213" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="0.5" fill="#52525B">OVERLAY</text>
+    <text x="112" y="244" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">React Web UI</text>
+    <text x="112" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#52525B">web/src/ee/</text>
+    <text x="112" y="283" text-anchor="middle" font-size="11.5" fill="#71717A">Admin Console &amp; Guards</text>
+  </g>
+
+  <!-- Col 2: Assembled Go EE Server -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif">
+    <rect x="242" y="60" width="242" height="72" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <text x="363" y="87" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">EE Baseline &amp; Trampolines</text>
+    <text x="363" y="106" text-anchor="middle" font-size="11.5" fill="#52525B">19 //go:build ee Stubs</text>
+    <text x="363" y="122" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#71717A">apply-overlay.sh → build/ragflow</text>
+
+    <rect x="242" y="154" width="242" height="86" rx="10" fill="#F4F4F5" stroke="#D4D4D8" stroke-width="1.2"/>
+    <circle cx="260" cy="173" r="3.2" fill="#059669"/>
+    <text x="270" y="176.5" font-size="9.5" font-weight="600" letter-spacing="0.6" fill="#52525B">UNMODIFIED SUBMODULE</text>
+    <text x="363" y="205" text-anchor="middle" font-size="14.5" font-weight="600" fill="#09090B">RAGFlow v1.0.0 Core</text>
+    <text x="363" y="224" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#71717A">upstream/ragflow/ (0 edits)</text>
+
+    <rect x="242" y="262" width="242" height="90" rx="10" fill="#FFFFFF" stroke="#D4D4D8"/>
+    <text x="363" y="290" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">Go EE Runtime &amp; Guards</text>
+    <text x="363" y="311" text-anchor="middle" font-size="11.5" fill="#52525B">ManagedProvider · StickyGuard</text>
+    <text x="363" y="329" text-anchor="middle" font-size="11.5" fill="#71717A">DatasetImmutability · Hooks</text>
+  </g>
+
+  <!-- Col 3: Extension & Gateway -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif">
+    <rect x="526" y="68" width="202" height="118" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="538" y="80" width="84" height="19" rx="4" fill="#F4F4F5" stroke="#E4E4E7"/>
+    <text x="580" y="93" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="0.4" fill="#52525B">EXTENSION</text>
+    <text x="627" y="126" text-anchor="middle" font-size="14" font-weight="600" fill="#09090B">model-platform</text>
+    <text x="627" y="146" text-anchor="middle" font-size="11.5" fill="#52525B">Catalog · Fan-Out Rollouts</text>
+    <text x="627" y="164" text-anchor="middle" font-size="11.5" fill="#71717A">Metering · Key Rotation</text>
+
+    <rect x="526" y="220" width="202" height="118" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="538" y="232" width="112" height="19" rx="4" fill="#F4F4F5" stroke="#E4E4E7"/>
+    <text x="594" y="245" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="0.4" fill="#52525B">LOOPBACK ONLY</text>
+    <text x="627" y="278" text-anchor="middle" font-size="14" font-weight="600" fill="#09090B">LiteLLM Gateway</text>
+    <text x="627" y="298" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#18181B">127.0.0.1:4000</text>
+    <text x="627" y="317" text-anchor="middle" font-size="11.5" fill="#71717A">sk-tenant-* · 7 Types</text>
+  </g>
+
+  <!-- Col 4: Providers & BYOK -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif">
+    <rect x="768" y="76" width="168" height="106" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <text x="852" y="112" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">Upstream Providers</text>
+    <text x="852" y="134" text-anchor="middle" font-size="11.5" fill="#52525B">OpenAI · Anthropic · etc.</text>
+    <text x="852" y="153" text-anchor="middle" font-size="11" fill="#71717A">Root Keys Isolated</text>
+
+    <rect x="768" y="222" width="168" height="114" rx="10" fill="#FFFFFF" stroke="#E4E4E7"/>
+    <rect x="780" y="234" width="88" height="19" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="824" y="247" text-anchor="middle" font-size="9.5" font-weight="600" letter-spacing="0.4" fill="#059669">$0.00 SPEND</text>
+    <text x="852" y="280" text-anchor="middle" font-size="13.5" font-weight="600" fill="#09090B">Direct BYOK</text>
+    <text x="852" y="300" text-anchor="middle" font-size="11.5" fill="#52525B">Tenant-Owned Keys</text>
+    <text x="852" y="318" text-anchor="middle" font-size="11" fill="#71717A">Gateway Bypassed</text>
+  </g>
+
+  <!-- Clean orthogonal connectors -->
+  <g fill="none" stroke="#D4D4D8" stroke-width="1.3" marker-end="url(#ar-l)">
+    <path d="M 112 142 L 112 184"/>
+    <path d="M 200 96 L 238 96"/>
+    <path d="M 200 249 L 220 249 L 220 197 L 238 197"/>
+    <path d="M 363 132 L 363 150" stroke="#71717A" marker-end="url(#ar-hi-l)"/>
+    <path d="M 363 240 L 363 258" stroke="#71717A" marker-end="url(#ar-hi-l)"/>
+    <path d="M 484 294 L 506 294 L 506 127 L 522 127"/>
+    <path d="M 484 312 L 522 312"/>
+    <path d="M 627 186 L 627 216" stroke="#71717A" marker-end="url(#ar-hi-l)"/>
+    <path d="M 728 279 L 748 279 L 748 129 L 764 129" stroke="#71717A" marker-end="url(#ar-hi-l)"/>
+  </g>
+
+  <!-- Physical BYOK bypass route -->
+  <path d="M 363 352 L 363 382 L 852 382 L 852 340" fill="none" stroke="#059669" stroke-width="1.4" stroke-dasharray="5 3.5" marker-end="url(#ar-em-l)"/>
+  <rect x="535" y="370" width="184" height="22" rx="11" fill="#FAFAFA"/>
+  <text x="627" y="385" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="10.5" font-weight="500" fill="#059669">Direct BYOK bypass · $0.00 spend</text>
+</svg>
