@@ -42,9 +42,9 @@ jobs:
       - name: Run Python lint & complexity check (ruff)
         run: |
           if [[ -f ruff.toml ]]; then
-            uvx ruff check --config ruff.toml ci
+            uvx ruff check --config ruff.toml ci scripts
           else
-            uvx ruff check --select E,F,W,B,C901 --ignore E501 --config 'lint.mccabe.max-complexity=15' ci
+            uvx ruff check --select E,F,W,B,C901 --ignore E501 --config 'lint.mccabe.max-complexity=15' ci scripts
           fi
       - name: Run Shell script lint check (shellcheck)
         run: |
@@ -55,18 +55,21 @@ jobs:
           fi
       - name: Run non-invasive compliance audit
         run: bash ci/audit-non-invasive.sh
-      - name: Run CI helper unit tests
-        run: python3 -B -m unittest discover -s ci -p 'test_*.py' -v
+      - name: Run CI & overlay helper unit tests
+        run: |
+          python3 -B -m unittest discover -s ci -p 'test_*.py' -v
+          python3 -B -m unittest discover -s scripts -p 'test_*.py' -v
+          (cd extensions/model-platform/scripts/gen_ee_baseline && go test -v ./...)
       - name: Report coverage
         if: success()
         run: |
           {
             echo '### Coverage'
             echo '- Verified Go formatting (`gofmt`) across `extensions/**/*.go`.'
-            echo '- Executed Python lint & complexity checks (`ruff`) on `ci/`.'
+            echo '- Executed Python lint & complexity checks (`ruff`) on `ci/` and `scripts/`.'
             echo '- Executed Shell script lint checks (`shellcheck -S warning`) on `ci/*.sh` (and `scripts/*.sh` when present).'
             echo '- Executed repository-level non-invasive compliance audit (`ci/audit-non-invasive.sh`): upstream submodule cleanliness and extension audit gates.'
-            echo '- Executed CI helper unit tests (`ci/test_*.py`).'
+            echo '- Executed CI, sync, and Go EE-baseline generator unit tests (`ci/test_*.py`, `scripts/test_*.py`, `gen_ee_baseline`).'
           } >> "$GITHUB_STEP_SUMMARY"
 
   go-build-and-unit:
@@ -276,7 +279,7 @@ jobs:
           cache-dependency-path: upstream/ragflow/web/package-lock.json
       - name: Prepare isolated build workspace with model-platform overlay
         if: steps.scope.outputs.run == 'true'
-        run: bash extensions/model-platform/scripts/apply-overlay.sh
+        run: bash extensions/model-platform/scripts/apply-overlay.sh --web-only
       - name: Install frontend dependencies
         if: steps.scope.outputs.run == 'true'
         working-directory: build/ragflow/web

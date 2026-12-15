@@ -8,15 +8,22 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path, PurePosixPath
 
 STABLE_TAG_INPUT_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 STABLE_REF_RE = re.compile(r"^refs/tags/(v(\d+)\.(\d+)\.(\d+))(\^\{\})?$")
-BUILD_TAG_LINE_RE = re.compile(r"^//(?:go:build|\+build)\b")
-AFFIRMATIVE_EE_RE = re.compile(r"(?:^|[^!a-zA-Z0-9_])ee(?:[^a-zA-Z0-9_]|$)")
-NOT_EE_RE = re.compile(r"!\s*\(?ee\b")
 FORBIDDEN_BASELINE_SYMBOL_RE = re.compile(r"\bfunc\s+(?:SetupEERouter|RegisterEE)")
+DERIVED_SUMMARY_RE = re.compile(r"across\s+(\d+)\s+package\(s\)")
+EXCLUDED_DIRS = frozenset({".git", "vendor", "node_modules", "extensions", "web"})
 GIT_ENV_STRIP = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY")
+GENERATOR_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "extensions"
+    / "model-platform"
+    / "scripts"
+    / "gen_ee_baseline"
+)
 
 
 def _clean_env() -> dict[str, str]:
@@ -80,46 +87,31 @@ def resolve_local_tag(upstream_dir: Path, commit: str) -> str:
     return matches[0][1] if matches else "<untagged>"
 
 
-def _has_affirmative_ee_stub(target_dir: Path) -> bool:
-    """Return True if target_dir contains a .go file with an affirmative ee build tag."""
-    if not target_dir.is_dir():
-        return False
-    for go_file in sorted(target_dir.iterdir()):
-        if not (go_file.is_file() and go_file.suffix == ".go"):
-            continue
-        for line in go_file.read_text(encoding="utf-8", errors="ignore").splitlines():
-            if BUILD_TAG_LINE_RE.match(line):
-                if AFFIRMATIVE_EE_RE.search(line) and not NOT_EE_RE.search(line):
-                    return True
-    return False
-
-
-def _discover_upstream_not_ee_packages(upstream_dir: Path, commit: str) -> list[str]:
-    """Return sorted non-test Go package directories containing //go:build !ee files."""
+def _discover_upstream_build_tagged_go_files(upstream_dir: Path, commit: str) -> list[str]:
+    """Return sorted Go file paths at commit containing a build tag header."""
     res = _git(
         upstream_dir,
-        ["grep", "-E", r"^//(go:build|\+build)", commit, "--", "*.go"],
+        ["grep", "-l", "-E", r"^//(go:build|[[:space:]]*\+build)", commit, "--", "*.go"],
         check=False,
     )
     if res.returncode not in (0, 1):
         raise subprocess.CalledProcessError(
             res.returncode, res.args, output=res.stdout, stderr=res.stderr
         )
-    packages: set[str] = set()
+    paths: set[str] = set()
     for line in res.stdout.splitlines():
-        parts = line.split(":", 2)
-        if len(parts) < 3:
+        _, _, rel_path = line.partition(":")
+        if not rel_path:
             continue
-        _, rel_path, content = parts
-        if rel_path.endswith("_test.go"):
+        rel = PurePosixPath(rel_path)
+        if any(part in EXCLUDED_DIRS for part in rel.parts[:-1]):
             continue
-        if NOT_EE_RE.search(content):
-            packages.add(PurePosixPath(rel_path).parent.as_posix())
-    return sorted(packages)
+        paths.add(rel_path)
+    return sorted(paths)
 
 
 def _has_forbidden_baseline_symbols(baseline_dir: Path) -> list[Path]:
-    """Return ee-baseline Go files declaring router symbols reserved for trampolines."""
+    """Return stale static ee-baseline Go files declaring trampoline-reserved symbols."""
     if not baseline_dir.is_dir():
         return []
     offenders: list[Path] = []
@@ -130,10 +122,33 @@ def _has_forbidden_baseline_symbols(baseline_dir: Path) -> list[Path]:
     return offenders
 
 
+def _run_ee_baseline_check(
+    upstream_dir: Path, commit: str, trampolines_dir: Path | None
+) -> subprocess.CompletedProcess[str]:
+    """Run gen_ee_baseline --check-only against a git commit without mutating HEAD."""
+    with tempfile.TemporaryDirectory(prefix="omh-ee-check-") as tmp:
+        stage_dir = Path(tmp)
+        for rel_path in _discover_upstream_build_tagged_go_files(upstream_dir, commit):
+            dst = stage_dir / rel_path
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(_git(upstream_dir, ["show", f"{commit}:{rel_path}"]).stdout, encoding="utf-8")
+        cmd = ["go", "run", ".", "--check-only", "--upstream", str(stage_dir)]
+        if trampolines_dir is not None:
+            cmd.extend(["--trampolines-dir", str(trampolines_dir)])
+        return subprocess.run(
+            cmd,
+            cwd=GENERATOR_DIR,
+            env=_clean_env(),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+
 def check_overlay_compatibility(
     upstream_dir: Path, overlay_dir: Path, ref: str = "HEAD"
 ) -> int:
-    """Verify upstream !ee package inventory against overlay/ee-baseline + trampolines."""
+    """Verify auto-derived EE baseline and trampolines against an upstream git ref."""
     if not ref or ref.startswith("-"):
         sys.stderr.write(f"Error: invalid git ref '{ref}'\n")
         return 2
@@ -154,27 +169,27 @@ def check_overlay_compatibility(
         sys.stderr.write(f"[FAIL] Overlay directory not found at {overlay_dir}\n")
         return 1
 
-    packages = _discover_upstream_not_ee_packages(upstream_dir, resolved_commit)
     baseline_dir = overlay_dir / "ee-baseline"
     trampolines_dir = overlay_dir / "trampolines"
-    missing = [
-        pkg
-        for pkg in packages
-        if not (
-            _has_affirmative_ee_stub(baseline_dir / pkg)
-            or _has_affirmative_ee_stub(trampolines_dir / pkg)
-        )
-    ]
+    tramp_arg = trampolines_dir if trampolines_dir.is_dir() else None
+    gen_res = _run_ee_baseline_check(upstream_dir, resolved_commit, tramp_arg)
     offenders = _has_forbidden_baseline_symbols(baseline_dir)
 
     failures = 0
-    if missing:
-        sys.stderr.write("[FAIL] Upstream !ee packages missing affirmative //go:build ee overlays:\n")
-        for pkg in missing:
-            sys.stderr.write(f"       - {pkg}\n")
+    pkg_count = 0
+    if gen_res.returncode != 0:
+        sys.stderr.write("[FAIL] EE baseline derivation / trampoline validation failed:\n")
+        detail = (gen_res.stderr or gen_res.stdout).strip()
+        if detail:
+            for line in detail.splitlines():
+                sys.stderr.write(f"       {line}\n")
         failures += 1
     else:
-        print(f"[PASS] All {len(packages)} upstream !ee package(s) covered by ee overlays.")
+        summary = gen_res.stdout.strip()
+        if summary:
+            print(summary)
+        if m := DERIVED_SUMMARY_RE.search(summary):
+            pkg_count = int(m.group(1))
 
     if offenders:
         sys.stderr.write("[FAIL] ee-baseline declares trampoline-reserved router symbols:\n")
@@ -182,11 +197,11 @@ def check_overlay_compatibility(
             sys.stderr.write(f"       - {path}\n")
         failures += 1
     else:
-        print("[PASS] Symbol isolation verified: ee-baseline does not collide with trampolines.")
+        print("[PASS] Symbol isolation verified: no trampoline symbol collisions.")
 
     print(banner)
     if failures == 0:
-        print(f">>> OVERLAY COMPATIBILITY CHECK: PASSED ({len(packages)} packages clean against {ref}) <<<")
+        print(f">>> OVERLAY COMPATIBILITY CHECK: PASSED ({pkg_count} packages clean against {ref}) <<<")
         return 0
     sys.stderr.write(f">>> OVERLAY COMPATIBILITY CHECK: FAILED ({failures} check(s) failed against {ref}) <<<\n")
     return 1

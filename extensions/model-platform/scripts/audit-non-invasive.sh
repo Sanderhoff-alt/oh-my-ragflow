@@ -118,80 +118,30 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Gate 3: 19-Package EE-Baseline Stubs & Trampolines Completeness Scan
+# Gate 3: Auto-Derived EE-Baseline & Trampolines Verification
 # ---------------------------------------------------------------------------
 echo ""
-echo -e "${BLUE}--> Gate 3: 19-Package EE-Baseline Completeness Scan${NC}"
+echo -e "${BLUE}--> Gate 3: Auto-Derived EE-Baseline & Trampolines Verification${NC}"
 
-REQUIRED_PACKAGES=(
-    "cmd"
-    "internal/admin"
-    "internal/cli"
-    "internal/common"
-    "internal/dao"
-    "internal/deepdoc/parser/pdf/table"
-    "internal/engine/clickhouse"
-    "internal/entity"
-    "internal/handler"
-    "internal/permission"
-    "internal/permission/testsupport"
-    "internal/router"
-    "internal/server"
-    "internal/server/config"
-    "internal/server/local"
-    "internal/service"
-    "internal/service/billing"
-    "internal/service/dataset"
-    "internal/service/document"
-)
-
-has_valid_ee_stub() {
-    local target_dir="$1"
-    if [[ ! -d "${target_dir}" ]]; then
-        return 1
-    fi
-    while IFS= read -r file; do
-        if grep -qE '^//(go:build|\+build).*(^|[^!a-zA-Z0-9_])ee([^a-zA-Z0-9_]|$)' "${file}" 2>/dev/null; then
-            if ! grep -qE '^//(go:build|\+build).*!\s*\(?ee\b' "${file}" 2>/dev/null; then
-                return 0
-            fi
-        fi
-    done < <(find "${target_dir}" -maxdepth 1 -name "*.go" -type f)
-    return 1
-}
-
-MISSING_PACKAGES=()
-for pkg in "${REQUIRED_PACKAGES[@]}"; do
-    pkg_overlay_dir="${OVERLAY_DIR}/ee-baseline/${pkg}"
-    pkg_trampoline_dir="${OVERLAY_DIR}/trampolines/${pkg}"
-    if has_valid_ee_stub "${pkg_overlay_dir}"; then
-        continue
-    elif has_valid_ee_stub "${pkg_trampoline_dir}"; then
-        continue
-    else
-        MISSING_PACKAGES+=("${pkg}")
-    fi
-done
-
-if [[ ${#MISSING_PACKAGES[@]} -gt 0 ]]; then
-    echo -e "${RED}[FAIL] Missing valid //go:build ee baseline stubs for packages:${NC}" >&2
-    for mp in "${MISSING_PACKAGES[@]}"; do
-        echo -e "       - ${mp}" >&2
-    done
+if ! (cd "${SCRIPT_DIR}/gen_ee_baseline" && go run . \
+    --check-only \
+    --upstream "${UPSTREAM_DIR}" \
+    --trampolines-dir "${OVERLAY_DIR}/trampolines"); then
+    echo -e "${RED}[FAIL] EE baseline dry-run derivation or trampoline validation failed.${NC}" >&2
     AUDIT_FAILURES=$((AUDIT_FAILURES + 1))
-else
-    echo -e "${GREEN}[PASS] All 19 required packages have verified affirmative //go:build ee stubs or trampolines.${NC}"
 fi
 
-# Check 3.2: Verify router symbol exclusion in ee-baseline
+# Check 3.2: Ensure no stale static ee-baseline declares trampoline-reserved router symbols
 BASELINE_DIR="${OVERLAY_DIR}/ee-baseline"
 if [[ -d "${BASELINE_DIR}" ]]; then
     if grep -rqE 'func[[:space:]]+(SetupEERouter|RegisterEE)' "${BASELINE_DIR}" 2>/dev/null; then
         echo -e "${RED}[FAIL] ${BASELINE_DIR} must NOT declare SetupEERouter or RegisterEE* (reserved for trampolines)!${NC}" >&2
         AUDIT_FAILURES=$((AUDIT_FAILURES + 1))
     else
-        echo -e "${GREEN}[PASS] Symbol isolation verified: ee-baseline does not collide with trampolines.${NC}"
+        echo -e "${GREEN}[PASS] Symbol isolation verified: no stale static ee-baseline router symbol collisions.${NC}"
     fi
+else
+    echo -e "${GREEN}[PASS] Symbol isolation verified: ee-baseline is auto-derived at build time.${NC}"
 fi
 
 # ---------------------------------------------------------------------------

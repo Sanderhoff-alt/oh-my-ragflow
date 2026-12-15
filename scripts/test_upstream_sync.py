@@ -294,9 +294,12 @@ class OverlayCompatibilityAndCliIntegrationTests(unittest.TestCase):
         self.author_repo = self.root / "author"
         self.submodule_repo = self.root / "upstream-local"
         self.overlay_dir = self.root / "overlay"
-        (self.overlay_dir / "ee-baseline" / "internal" / "router").mkdir(parents=True)
-        (self.overlay_dir / "ee-baseline" / "internal" / "router" / "stub_ee.go").write_text(
-            "//go:build ee\n\npackage router\n", encoding="utf-8"
+        (self.overlay_dir / "trampolines" / "internal" / "router").mkdir(parents=True)
+        (
+            self.overlay_dir / "trampolines" / "internal" / "router" / "trampoline_ee.go"
+        ).write_text(
+            "//go:build ee\n\npackage router\n\nfunc SetupEERouter() {}\n",
+            encoding="utf-8",
         )
 
         run_cmd(["git", "init", "--bare", str(self.bare)])
@@ -304,7 +307,10 @@ class OverlayCompatibilityAndCliIntegrationTests(unittest.TestCase):
 
         router_stub = self.author_repo / "internal" / "router" / "stub.go"
         router_stub.parent.mkdir(parents=True, exist_ok=True)
-        router_stub.write_text("//go:build !ee\n\npackage router\n", encoding="utf-8")
+        router_stub.write_text(
+            "//go:build !ee\n\npackage router\n\nfunc SetupEERouter() {}\n",
+            encoding="utf-8",
+        )
         self._commit_and_tag("v1.2.0 base", "v1.2.0")
 
         readme = self.author_repo / "README.md"
@@ -353,7 +359,7 @@ class OverlayCompatibilityAndCliIntegrationTests(unittest.TestCase):
             run_cmd(["git", "rev-parse", "v1.10.0^{commit}"], cwd=self.submodule_repo).stdout.strip(),
         )
 
-    def test_overlay_check_detects_missing_new_not_ee_package_without_mutating_head(self) -> None:
+    def test_overlay_check_auto_derives_new_not_ee_package_without_mutating_head(self) -> None:
         run_cmd(["git", "fetch", "--tags", "origin"], cwd=self.submodule_repo)
         before_head = run_cmd(["git", "rev-parse", "HEAD"], cwd=self.submodule_repo).stdout.strip()
 
@@ -366,15 +372,37 @@ class OverlayCompatibilityAndCliIntegrationTests(unittest.TestCase):
             str(self.overlay_dir),
             check=False,
         )
-        self.assertEqual(proc.returncode, 1)
-        self.assertIn("internal/newpkg", proc.stderr)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("2 packages clean against v2.0.0", proc.stdout)
+        self.assertIn("stripped 1 trampoline-overridden symbol(s)", proc.stdout)
         self.assertEqual(
             before_head,
             run_cmd(["git", "rev-parse", "HEAD"], cwd=self.submodule_repo).stdout.strip(),
         )
 
+    def test_overlay_check_rejects_trampoline_without_affirmative_ee_tag(self) -> None:
+        (
+            self.overlay_dir / "trampolines" / "internal" / "router" / "trampoline_ee.go"
+        ).write_text(
+            "//go:build !ee\n\npackage router\n\nfunc SetupEERouter() {}\n",
+            encoding="utf-8",
+        )
+        proc = self._sync(
+            "--overlay-check-ref",
+            "HEAD",
+            "--upstream-dir",
+            str(self.submodule_repo),
+            "--overlay-dir",
+            str(self.overlay_dir),
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("trampoline missing affirmative //go:build ee tag", proc.stderr)
+
     def test_overlay_check_detects_forbidden_baseline_symbol(self) -> None:
-        (self.overlay_dir / "ee-baseline" / "internal" / "router" / "stub_ee.go").write_text(
+        baseline_router = self.overlay_dir / "ee-baseline" / "internal" / "router"
+        baseline_router.mkdir(parents=True, exist_ok=True)
+        (baseline_router / "stub_ee.go").write_text(
             "//go:build ee\n\npackage router\n\nfunc SetupEERouter() {}\n",
             encoding="utf-8",
         )
