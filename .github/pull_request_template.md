@@ -24,4 +24,5 @@ flowchart LR
 <!-- List commands run, test coverage added/updated, and manual checks. -->
 
 - [ ] Tests / linters / compliance checks passed
+- [ ] Upstream submodule `upstream/ragflow` remains untouched (`git status --porcelain` is empty)
 - [ ] Verified all Markdown, Mermaid diagrams, tables, and math render cleanly on GitHub
