@@ -111,7 +111,7 @@ jobs:
             echo '### Coverage'
             echo '- **Skipped**: No Go extension, upstream, tokenizer cleanup, or workflow files changed in this PR.'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         if: steps.scope.outputs.run == 'true'
         id: go
         with:
@@ -358,7 +358,7 @@ jobs:
             echo '### Coverage'
             echo '- **Skipped**: No model-platform backend, upstream, audit/coverage script, or workflow files changed in this PR.'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         if: steps.scope.outputs.run == 'true'
         id: go
         with:
