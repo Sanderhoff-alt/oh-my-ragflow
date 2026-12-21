@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: true
       - uses: astral-sh/setup-uv@v7
@@ -91,7 +91,7 @@ jobs:
       GOPROXY: https://proxy.golang.org,direct
       GOPRIVATE: github.com/infiniflow/onnxruntime_go
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 2
@@ -253,7 +253,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 2
@@ -345,7 +345,7 @@ jobs:
       GOPROXY: https://proxy.golang.org,direct
       GOPRIVATE: github.com/infiniflow/onnxruntime_go
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 2
