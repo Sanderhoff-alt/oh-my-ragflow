@@ -12,7 +12,8 @@
   <a href="https://github.com/Sanderhoff-alt/oh-my-ragflow/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Sanderhoff-alt/oh-my-ragflow/ci.yml?branch=main&style=flat-square&label=CI&labelColor=21262d&color=059669"></a>&nbsp;
   <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.1.0"><img alt="RAGFlow 基线" src="https://img.shields.io/badge/RAGFlow-v1.1.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="#工程原则"><img alt="上游改动" src="https://img.shields.io/badge/%E4%B8%8A%E6%B8%B8%E6%94%B9%E5%8A%A8-0-059669?style=flat-square&labelColor=21262d"></a>&nbsp;
-  <a href="docs/extension-points.zh-CN.md"><img alt="Go EE 覆盖层" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>
+  <a href="docs/extension-points.zh-CN.md"><img alt="Go EE 覆盖层" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>&nbsp;
+  <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-dc2626?style=flat-square&labelColor=21262d"></a>
 </p>
 
 <p>
@@ -25,7 +26,8 @@
   <a href="#快速开始">快速开始</a> &nbsp;·&nbsp;
   <a href="#文档导航">文档导航</a> &nbsp;·&nbsp;
   <a href="#工程原则">工程原则</a> &nbsp;·&nbsp;
-  <a href="#贡献指南">贡献指南</a>
+  <a href="#贡献指南">贡献指南</a> &nbsp;·&nbsp;
+  <a href="#许可证">许可证</a>
 </p>
 
 </div>
@@ -178,6 +180,12 @@ flowchart LR
 - **诚实披露覆盖边界**：可以按需拆分任务或在 PR 中按变更路径过滤重型检查以适应 runner 资源限制；无法运行或被跳过的检查必须显式报告，不能计为通过。
 - **扩展测试与上游排除相互隔离**：上游前端测试仅排除[固定提交的上游排除清单](ci/upstream-web-known-failures.json)中的已知失败文件，CI 会逐项报告排除项并要求其余测试全部通过；扩展测试在独立步骤中零排除运行，绝不使用该排除清单。
 - **行为测试要求**：实质性的前后端变更应在同一 PR 中同步新增或更新行为测试，覆盖用户可见行为、状态流转、权限与安全边界、API 契约及缺陷回归，避免脆弱的快照、样式断言或无意义的静态声明测试。
+
+## 许可证
+
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX 标识：`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）许可协议。
+
+只读的 `upstream/ragflow` 子模块及第三方依赖仍遵循其各自的上游许可证。
 
 ---
 
