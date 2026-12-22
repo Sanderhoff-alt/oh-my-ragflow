@@ -28,7 +28,7 @@ jobs:
       GOPROXY: https://proxy.golang.org,direct
       GOPRIVATE: github.com/infiniflow/onnxruntime_go
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           submodules: true
       - uses: actions/setup-go@v7
