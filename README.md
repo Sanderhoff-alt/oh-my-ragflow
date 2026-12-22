@@ -183,9 +183,7 @@ flowchart LR
 
 ## License
 
-This project is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`LicenseRef-MITNC-1.0`, from [the-shop/mitnc](https://github.com/the-shop/mitnc)).
-
-The read-only `upstream/ragflow` submodule and third-party dependencies remain subject to their respective upstream licenses.
+Licensed under [MITNC-1.0](LICENSE). The `upstream/ragflow` submodule and third-party dependencies retain their own licenses.
 
 ---
 
