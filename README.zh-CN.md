@@ -183,9 +183,7 @@ flowchart LR
 
 ## 许可证
 
-本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX 标识：`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）许可协议。
-
-只读的 `upstream/ragflow` 子模块及第三方依赖仍遵循其各自的上游许可证。
+采用 [MITNC-1.0](LICENSE) 协议。`upstream/ragflow` 子模块及第三方依赖保留各自原有协议。
 
 ---
 
