@@ -12,7 +12,8 @@
   <a href="https://github.com/Sanderhoff-alt/oh-my-ragflow/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Sanderhoff-alt/oh-my-ragflow/ci.yml?branch=main&style=flat-square&label=CI&labelColor=21262d&color=059669"></a>&nbsp;
   <a href="https://github.com/infiniflow/ragflow/releases/tag/v1.1.0"><img alt="RAGFlow Baseline" src="https://img.shields.io/badge/RAGFlow-v1.1.0-2563eb?style=flat-square&labelColor=21262d"></a>&nbsp;
   <a href="#engineering-principles"><img alt="Upstream Edits" src="https://img.shields.io/badge/upstream%20edits-0-059669?style=flat-square&labelColor=21262d"></a>&nbsp;
-  <a href="docs/extension-points.md"><img alt="Go EE Overlay" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>
+  <a href="docs/extension-points.md"><img alt="Go EE Overlay" src="https://img.shields.io/badge/Go%20EE-overlay-0284c7?style=flat-square&labelColor=21262d"></a>&nbsp;
+  <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-dc2626?style=flat-square&labelColor=21262d"></a>
 </p>
 
 <p>
@@ -25,7 +26,8 @@
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
   <a href="#documentation">Docs</a> &nbsp;·&nbsp;
   <a href="#engineering-principles">Principles</a> &nbsp;·&nbsp;
-  <a href="#contributing">Contributing</a>
+  <a href="#contributing">Contributing</a> &nbsp;·&nbsp;
+  <a href="#license">License</a>
 </p>
 
 </div>
@@ -178,6 +180,12 @@ flowchart LR
 - **Explicit coverage boundaries:** Test jobs may be split or path-scoped on PRs to fit runner resource limits; unavailable or skipped checks must be reported explicitly, not counted as passing.
 - **Isolation from upstream exclusions:** Upstream web tests exclude only the commit-pinned known failures listed in [the upstream exclusion manifest](ci/upstream-web-known-failures.json). CI reports each exclusion and requires all other discovered tests to pass; extension tests run in dedicated steps with zero exclusions and never share this list.
 - **Behavioral test expectations:** Substantive backend and frontend changes should add or update behavioral tests in the same PR—covering user-facing behavior, state transitions, access/safety boundaries, API contracts, and bug regressions—rather than fragile snapshots, styling assertions, or trivial static declarations.
+
+## License
+
+This project is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`LicenseRef-MITNC-1.0`, from [the-shop/mitnc](https://github.com/the-shop/mitnc)).
+
+The read-only `upstream/ragflow` submodule and third-party dependencies remain subject to their respective upstream licenses.
 
 ---
 
